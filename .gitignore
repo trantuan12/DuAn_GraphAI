@@ -1,0 +1,114 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# C extensions
+*.so
+
+# Distribution / packaging
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual environments
+.env
+.venv
+.venv-tier3/
+env/
+venv/
+ENV/
+
+# IDE settings
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS generated files
+.DS_Store
+Thumbs.db
+
+# Test and coverage outputs
+.coverage
+coverage.xml
+htmlcov/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+node_modules/
+*.vsix
+*.log
+
+# Local QLoRA datasets and trained adapters
+Tang_3_Multi_Agent/train_model/data/adjudicated_cases.jsonl
+Tang_3_Multi_Agent/train_model/data/qlora_ready/
+Tang_3_Multi_Agent/train_model/result/*
+!Tang_3_Multi_Agent/train_model/result/README.md
+
+# Local Docker/Neo4j environment files
+.env
+.env.*
+!.env.example
+/docker_data/
+
+# Downloaded executables, generated training data and local demo captures
+.agents/skills/impeccable/scripts/bin/
+.taste-skill/
+Tang_3_Multi_Agent/train_model/data/qlora_balanced/
+Bao_Cao_Demo_Web_2026-10-26/screenshots/
+Bao_Cao_Demo_Web_2026-10-26/*.mp4
+/tmp/
+
+# Local-only reports, evidence, generated outputs and tooling
+/BAO CAO/
+/DU LIEU KIEM TRA/
+/Bao_Cao_*/
+**/BAO_CAO*.md
+**/KET_QUA_KIEM_THU*.json
+/graphify-out/
+/.agents/
+/skills-lock.json
+/Y_Tuong_De_Tai/
+/NHIEM_VU_*.md
+/Tang_1_Data_Ingestion/HoaDonThue/
+/Tang_1_Data_Ingestion/parsed_results/
+/Tang_1_Data_Ingestion/parsed_invoice_sample.json
+/Tang_2_Graph_Engine/synthetic_data/
+/Tang_2_Graph_Engine/Task_2A/synthetic_data/
+/Tang_2_Graph_Engine/Task_2B/rule_results/
+/Tang_4_Dashboard/data/
+/tests_spec_diagnostic/benchmark_results.json
+**/HUONG_DAN_*.md
+
+# Local manuscripts, invoices, archives and trained models
+*.pdf
+*.doc
+*.docx
+*.gdoc
+*.bundle
+*.zip
+*.safetensors
+*.gguf
+*.pt
+*.pth
+*.pem
+*.key
+*.pfx
+*.xml
+!/Tang_1_Data_Ingestion/fixtures/demo.xml
+!/docs/GraphAI_ban_in.pdf
+!/docs/experiments/**/*.md

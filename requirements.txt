@@ -1,0 +1,16 @@
+# Runtime dependencies for both Data Ingestion and Graph Engine.
+pydantic>=2.0.0,<3.0.0
+pypdf>=5.0.0,<7.0.0
+lxml>=6.0.0,<7.0.0
+pycryptodome>=3.23.0,<4.0.0
+langgraph>=1.2.0,<2.0.0
+streamlit>=1.50.0,<2.0.0
+pyvis>=0.3.2,<1.0.0
+fastapi>=0.115.0,<1.0.0
+uvicorn>=0.30.0,<1.0.0
+python-multipart>=0.0.20,<1.0.0
+graphifyy>=0.9.0
+lightgbm>=4.5.0
+xgboost>=2.1.0
+scikit-learn>=1.5.0
+-r Tang_2_Graph_Engine/requirements.txt

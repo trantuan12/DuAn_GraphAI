@@ -1,0 +1,9 @@
+* text=auto eol=lf
+*.json text working-tree-encoding=UTF-8
+*.md text working-tree-encoding=UTF-8
+*.py text working-tree-encoding=UTF-8
+*.yml text working-tree-encoding=UTF-8
+*.yaml text working-tree-encoding=UTF-8
+graphify-out/graph.json merge=graphify
+
+*.pdf binary
