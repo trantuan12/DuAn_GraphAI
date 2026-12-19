@@ -1,0 +1,30 @@
+{
+  "case_id": "EXAMPLE-REPLACE-ME",
+  "split_group": "EXAMPLE-REPLACE-ME",
+  "event_date": "2026-01-01",
+  "input": {
+    "finding": {
+      "finding_id": "FINDING-REPLACE-ME",
+      "rule_id": "RULE-REPLACE-ME"
+    },
+    "evidence_context": {
+      "finding_id": "FINDING-REPLACE-ME",
+      "nodes": [],
+      "edges": [],
+      "paths": [],
+      "missing_evidence": ["EVIDENCE_NOT_COLLECTED"],
+      "query_metadata": {}
+    }
+  },
+  "target": {
+    "decision": "REVIEW",
+    "explanation_vi": "REPLACE WITH A HUMAN-APPROVED EXPLANATION",
+    "cited_node_ids": [],
+    "cited_edge_ids": [],
+    "missing_evidence": ["EVIDENCE_NOT_COLLECTED"]
+  },
+  "adjudication": {
+    "reviewer_id": "REVIEWER-REPLACE-ME",
+    "reviewed_at": "2026-01-02T00:00:00Z"
+  }
+}

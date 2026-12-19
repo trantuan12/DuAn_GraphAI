@@ -1,0 +1,14 @@
+{
+  "base_model": "Qwen/Qwen2.5-1.5B-Instruct",
+  "max_sequence_length": 1024,
+  "load_in_4bit": true,
+  "quant_type": "nf4",
+  "per_device_train_batch_size": 1,
+  "gradient_accumulation_steps": 16,
+  "learning_rate": 0.0002,
+  "epochs": 2,
+  "lora_rank": 8,
+  "lora_alpha": 16,
+  "gradient_checkpointing": true,
+  "seed": 42
+}

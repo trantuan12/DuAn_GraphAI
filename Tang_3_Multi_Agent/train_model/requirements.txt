@@ -1,0 +1,9 @@
+# Shared application + QLoRA environment; Windows NVIDIA CUDA 13.0 build.
+-r ../../requirements.txt
+--extra-index-url https://download.pytorch.org/whl/cu130
+torch==2.14.1+cu130
+transformers==5.20.2
+datasets==5.1.0
+peft==0.21.2
+accelerate==1.15.0
+bitsandbytes==0.50.2

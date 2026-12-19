@@ -1,0 +1,1277 @@
+<!DOCTYPE html>
+<!-- Lucian UX/UI Prompt #417 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#417 -->
+<!-- Lucian UX/UI Prompt #039 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#039 -->
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GraphAI · Kiểm soát rủi ro hóa đơn và dòng tiền</title>
+  <meta name="description" content="Hệ thống nghiệp vụ giám sát rủi ro hóa đơn điện tử, phân tích chu trình thanh toán khép kín và kiểm soát rủi ro dòng tiền bằng đồ thị tri thức Neo4j.">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2309090b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='18' cy='5' r='3'/%3E%3Ccircle cx='6' cy='12' r='3'/%3E%3Ccircle cx='18' cy='19' r='3'/%3E%3Cline x1='8.59' y1='13.51' x2='15.42' y2='17.49'/%3E%3Cline x1='15.41' y1='6.51' x2='8.59' y2='10.49'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet"> <!-- taste-skill-ignore -->
+  <link rel="stylesheet" href="/static/css/app.css?v=20261128-graphai-v4">
+</head>
+<body>
+
+  <div class="app-layout-shell" id="app-shell">
+
+    <!-- ====================================================================
+         1. Left Collapsible Workflow Sidebar (Lucian #417)
+         ==================================================================== -->
+    <aside class="app-sidebar ux u417" id="app-sidebar" aria-label="Điều hướng quy trình">
+      <div class="u417-sb" id="sidebar-inner">
+        <div class="u417-hd">
+          <span class="u417-mk" id="brand-logo" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="18" cy="5" r="3"/>
+              <circle cx="6" cy="12" r="3"/>
+              <circle cx="18" cy="19" r="3"/>
+              <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/>
+              <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+            </svg>
+          </span>
+          <span class="u417-lb sidebar-brand-wrap">
+            <b>GraphAI</b>
+            <span class="brand-badge">v2.4</span>
+          </span>
+        </div>
+
+        <ul class="u417-nav" id="main-nav-tabs" role="tablist" aria-label="Phân hệ chức năng">
+          <li class="u417-pl" aria-hidden="true" role="presentation"></li>
+          <li role="presentation">
+            <button type="button" class="u417-it tab-btn active" data-tab="tab-ingest" id="tab-btn-ingest" role="tab" aria-selected="true" aria-current="page" aria-controls="tab-ingest" title="1. Hóa đơn &amp; Nạp tệp">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                <polyline points="14 2 14 8 20 8"/>
+                <line x1="12" y1="18" x2="12" y2="12"/>
+                <polyline points="9 15 12 12 15 15"/>
+              </svg>
+              <span class="u417-lb">1. Hóa đơn &amp; Nạp tệp</span>
+              <span class="tab-badge u417-bd" id="tab-ingest-badge">Mẫu</span>
+            </button>
+          </li>
+          <li role="presentation">
+            <button type="button" class="u417-it tab-btn" data-tab="tab-rules" id="tab-btn-rules" role="tab" aria-selected="false" aria-controls="tab-rules" title="2. Cảnh báo rủi ro">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+                <line x1="12" y1="9" x2="12" y2="13"/>
+                <line x1="12" y1="17" x2="12.01" y2="17"/>
+              </svg>
+              <span class="u417-lb">2. Cảnh báo rủi ro</span>
+              <span class="tab-badge u417-bd" id="tab-rules-badge">--</span>
+            </button>
+          </li>
+          <li role="presentation">
+            <button type="button" class="u417-it tab-btn" data-tab="tab-graph" id="tab-btn-graph" role="tab" aria-selected="false" aria-controls="tab-graph" title="3. Đồ thị tri thức">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="6" cy="6" r="2.5"/>
+                <circle cx="18" cy="6" r="2.5"/>
+                <circle cx="12" cy="18" r="2.5"/>
+                <line x1="8.2" y1="7.2" x2="10.8" y2="15.8"/>
+                <line x1="15.8" y1="7.2" x2="13.2" y2="15.8"/>
+                <line x1="8.5" y1="6" x2="15.5" y2="6"/>
+              </svg>
+              <span class="u417-lb">3. Đồ thị tri thức</span>
+              <span class="tab-badge u417-bd" id="tab-graph-badge">Neo4j</span>
+            </button>
+          </li>
+          <li role="presentation">
+            <button type="button" class="u417-it tab-btn" data-tab="tab-agent" id="tab-btn-agent" role="tab" aria-selected="false" aria-controls="tab-agent" title="4. Thẩm định tác tử">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="4" width="18" height="16" rx="2"/>
+                <path d="M9 14l2 2 4-4"/>
+                <line x1="3" y1="8" x2="21" y2="8"/>
+              </svg>
+              <span class="u417-lb">4. Thẩm định tác tử</span>
+              <span class="tab-badge u417-bd" id="tab-agent-badge">4 bước</span>
+            </button>
+          </li>
+          <li role="presentation">
+            <button type="button" class="u417-it tab-btn" data-tab="tab-tickets" id="tab-btn-tickets" role="tab" aria-selected="false" aria-controls="tab-tickets" title="5. Phê duyệt Ticket">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/>
+                <rect x="9" y="3" width="6" height="4" rx="1"/>
+                <path d="M9 14l2 2 4-4"/>
+              </svg>
+              <span class="u417-lb">5. Phê duyệt Ticket</span>
+              <span class="tab-badge u417-bd" id="tab-tickets-badge">--</span>
+            </button>
+          </li>
+          <li role="presentation">
+            <button type="button" class="u417-it tab-btn" data-tab="tab-report" id="tab-btn-report" role="tab" aria-selected="false" aria-controls="tab-report" title="6. Báo cáo kiểm toán">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                <polyline points="14 2 14 8 20 8"/>
+                <line x1="8" y1="13" x2="16" y2="13"/>
+                <line x1="8" y1="17" x2="13" y2="17"/>
+              </svg>
+              <span class="u417-lb">6. Báo cáo kiểm toán</span>
+            </button>
+          </li>
+        </ul>
+
+        <div class="sidebar-footer">
+          <div class="status-pill" id="neo4j-status-pill" title="Trạng thái kết nối cơ sở dữ liệu Neo4j">
+            <span class="status-dot" id="neo4j-status-dot"></span>
+            <span class="u417-lb" id="neo4j-status-text">Neo4j: Đang kết nối...</span>
+          </div>
+        </div>
+
+        <button class="u417-tg" id="btn-collapse-sidebar" type="button" aria-expanded="true" aria-controls="sidebar-inner" aria-label="Thu gọn thanh điều hướng" title="Thu gọn hoặc mở rộng thanh điều hướng">
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 2.5 4 6l3.5 3.5"/></svg>
+        </button>
+      </div>
+    </aside>
+
+    <!-- ====================================================================
+         2. Center Workspace
+         ==================================================================== -->
+    <div class="app-workspace" id="app-workspace">
+
+      <header class="workspace-topbar" id="app-header">
+        <div class="topbar-heading-group">
+          <h1 class="page-main-h1" id="page-main-heading">Hệ thống kiểm soát rủi ro hóa đơn và dòng tiền</h1>
+          <p class="page-caption-text">Đối soát chứng từ điện tử, phát hiện vòng xoay thanh toán và lưu vết phê duyệt kiểm toán.</p>
+        </div>
+
+        <div class="topbar-actions-group">
+          <button type="button" class="btn btn-outline-primary btn-sm" id="btn-export-dossier" title="Xuất toàn bộ hồ sơ kiểm toán">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="7 10 12 15 17 10"/>
+              <line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+            <span>Xuất hồ sơ</span>
+          </button>
+          <button type="button" class="btn btn-primary btn-sm" id="btn-quick-run-rules" title="Kích hoạt quét toàn bộ 8 quy tắc rủi ro R001–R008">
+            <span>Quét rủi ro</span>
+          </button>
+          <button type="button" class="btn btn-outline-primary btn-sm active" id="btn-toggle-ai-panel" aria-expanded="true" aria-controls="ai-side-panel" title="Ẩn hoặc hiện bảng trò chuyện GraphAI">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="2"/>
+              <line x1="15" y1="3" x2="15" y2="21"/>
+            </svg>
+            <span>GraphAI</span>
+          </button>
+        </div>
+      </header>
+
+      <p id="data-source-notice" role="status" class="data-source-banner">Đang kiểm tra kết nối cơ sở dữ liệu; cảnh báo và ticket hiện tại đọc từ bản lưu cục bộ.</p>
+
+      <!-- KPI Metrics Summary Strip (4 Hairline-Divided Cells) -->
+      <section class="kpi-container" id="kpi-banner" aria-label="Chỉ số kiểm soát chính">
+        <div class="kpi-card" id="kpi-invoices-card">
+          <div class="kpi-label">Hóa đơn giám sát</div>
+          <div class="kpi-value tabular-nums" id="kpi-invoices-val">--</div>
+          <div class="kpi-sub">Đo trực tiếp từ Neo4j</div>
+        </div>
+        <div class="kpi-card" id="kpi-cycles-card">
+          <div class="kpi-label">Chu kỳ xoay vòng</div>
+          <div class="kpi-value risk-val tabular-nums" id="kpi-cycles-val">--</div>
+          <div class="kpi-sub">Quy tắc R001 và R008</div>
+        </div>
+        <div class="kpi-card" id="kpi-shells-card">
+          <div class="kpi-label">Doanh nghiệp vỏ bọc</div>
+          <div class="kpi-value tabular-nums" id="kpi-shells-val">--</div>
+          <div class="kpi-sub">Quy tắc R002 cần xác minh</div>
+        </div>
+        <div class="kpi-card" id="kpi-exposure-card">
+          <div class="kpi-label">Giá trị rủi ro thuế</div>
+          <div class="kpi-value emerald-val tabular-nums" id="kpi-exposure-val">--</div>
+          <div class="kpi-sub">Tổng hợp hóa đơn cảnh báo</div>
+        </div>
+      </section>
+
+      <!-- Main Step Panes -->
+      <main class="main-wrapper" id="main-content-wrapper">
+
+        <!-- TAB 1: Unified Ingestion (XML + CSV/ZIP/Parquet) -->
+        <section class="tab-pane active" id="tab-ingest" role="tabpanel" aria-labelledby="tab-btn-ingest" tabindex="0">
+          <div class="ingest-topbar-row">
+            <div class="ux u039 ingest-mode-bar" id="ingest-mode-tabs">
+              <div class="u039-tabs" role="tablist" aria-label="Chế độ nạp dữ liệu">
+                <span class="u039-pill" aria-hidden="true"></span>
+                <button type="button" class="u039-tab" role="tab" data-ingest-mode="xml" aria-selected="true" aria-controls="ingest-xml-pane">Hóa đơn XML / PDF lẻ</button>
+                <button type="button" class="u039-tab" role="tab" data-ingest-mode="dataset" aria-selected="false" aria-controls="real-dataset-section">Tập dữ liệu CSV · ZIP · Parquet</button>
+              </div>
+            </div>
+            <p class="pane-spec-line">Chuẩn hóa hóa đơn điện tử theo NĐ 123/2020, TT 78/2021 hoặc ánh xạ tệp giao dịch hàng loạt vào đồ thị Neo4j.</p>
+          </div>
+
+          <!-- Sub-pane A: Single XML / PDF Invoice -->
+          <div id="ingest-xml-pane">
+            <div class="ingest-grid">
+              <div>
+                <div class="dropzone-box" id="xml-dropzone">
+                  <input type="file" id="xml-file-input" accept=".xml,.pdf" style="display: none;">
+                  <div class="dropzone-icon" aria-hidden="true">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                      <polyline points="14 2 14 8 20 8"/>
+                      <line x1="12" y1="18" x2="12" y2="12"/>
+                      <polyline points="9 15 12 12 15 15"/>
+                    </svg>
+                  </div>
+                  <div class="dropzone-title">Kéo thả tệp XML hoặc PDF hóa đơn điện tử vào đây</div>
+                  <div class="dropzone-desc">Hỗ trợ XML (Thông tư 78/2021, NĐ 123/2020) và hóa đơn PDF (EVN, INET / M-Invoice)</div>
+                  <button type="button" class="btn btn-outline-primary btn-sm" id="btn-browse-xml">Chọn tệp XML / PDF từ máy</button>
+                </div>
+
+                <div class="sample-load-section">
+                  <div class="sample-load-title">
+                    <span>Hóa đơn mẫu kiểm thử nhanh</span>
+                    <span class="sample-status-ready">Sẵn sàng</span>
+                  </div>
+                  <div class="sample-btn-group">
+                    <button type="button" class="sample-invoice-btn" id="btn-load-sample-1">
+                      <div>
+                        <div class="sample-name">XML mẫu #000017</div>
+                        <div class="sample-desc">Hóa đơn giả lập, chữ ký thử nghiệm</div>
+                      </div>
+                      <span class="btn btn-sm btn-outline-primary">Tải mẫu</span>
+                    </button>
+                    <button type="button" class="sample-invoice-btn" id="btn-load-sample-2">
+                      <div>
+                        <div class="sample-name demo-warning">Mẫu thử: Chu kỳ thanh toán</div>
+                        <div class="sample-desc">Vòng chuyển tiền Vietcombank và Techcombank</div>
+                      </div>
+                      <span class="btn btn-sm btn-outline-primary">Tải mẫu</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Parsed Invoice Details Card -->
+              <div class="invoice-preview-card" id="invoice-preview-card">
+                <div class="preview-header">
+                  <div>
+                    <div class="inv-number-heading" id="inv-header-number">HĐ #00000000</div>
+                    <div class="inv-meta-sub" id="inv-header-meta">Ký hiệu: -- | Ngày lập: --</div>
+                  </div>
+                  <div class="invoice-badge-verified" id="inv-signature-badge">
+                    Chưa xác minh chữ ký số
+                  </div>
+                </div>
+
+                <div class="entity-bilateral-grid">
+                  <div class="entity-box">
+                    <div class="entity-role">Bên bán</div>
+                    <div class="entity-name" id="inv-seller-name">--</div>
+                    <div class="entity-taxid" id="inv-seller-tax">MST: --</div>
+                    <div class="entity-address" id="inv-seller-addr">--</div>
+                  </div>
+                  <div class="entity-box">
+                    <div class="entity-role">Bên mua</div>
+                    <div class="entity-name" id="inv-buyer-name">--</div>
+                    <div class="entity-taxid" id="inv-buyer-tax">MST: --</div>
+                    <div class="entity-address" id="inv-buyer-addr">--</div>
+                  </div>
+                </div>
+
+                <div class="items-table-wrap">
+                  <table class="app-table" id="inv-items-table">
+                    <thead>
+                      <tr>
+                        <th class="col-item-name">Tên hàng hóa / dịch vụ</th>
+                        <th class="col-unit">ĐVT</th>
+                        <th class="col-qty col-num">SL</th>
+                        <th class="col-price col-num">Đơn giá</th>
+                        <th class="col-vat col-num">VAT</th>
+                        <th class="col-amount col-num">Thành tiền</th>
+                      </tr>
+                    </thead>
+                    <tbody id="inv-items-tbody">
+                      <tr><td colspan="6" class="table-empty-cell">Chưa nạp dữ liệu hóa đơn</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                <div class="invoice-total-summary">
+                  <div>
+                    <span class="cqt-label">Mã CQT: </span>
+                    <span class="cqt-code" id="inv-cqt-code">--</span>
+                  </div>
+                  <div class="total-amount-box">
+                    <div class="total-label">Tổng tiền thanh toán (VNĐ)</div>
+                    <div class="total-amount-val tabular-nums" id="inv-total-amount">0 đ</div>
+                  </div>
+                </div>
+
+                <div class="invoice-actions-footer">
+                  <button type="button" class="btn btn-outline-primary btn-sm" id="btn-inject-to-graph">
+                    <span>Đối chiếu thực thể trên đồ thị</span>
+                  </button>
+                  <button type="button" class="btn btn-primary btn-sm" id="btn-commit-single-invoice">
+                    <span>Ghi hóa đơn vào Neo4j</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Sub-pane B: Batch Dataset Upload & Schema Mapping -->
+          <section class="real-dataset-card" id="real-dataset-section" aria-label="Nạp bộ dữ liệu thật vào đồ thị Neo4j" hidden>
+            <div class="real-ingest-split">
+              <!-- Left Column: File Dropzone & Controls -->
+              <div class="real-ingest-left">
+                <div class="card-section-head">
+                  <h2 class="card-section-title">Nạp tập dữ liệu giao dịch</h2>
+                  <span class="tab-badge" id="real-dataset-status-badge">Sẵn sàng tải lên</span>
+                </div>
+
+                <div class="dropzone-box real-dropzone-compact" id="real-dataset-dropzone">
+                  <input type="file" id="real-dataset-file-input" accept=".csv,.zip,.parquet,.xml,.pdf" style="display: none;">
+                  <div class="dropzone-title" id="real-dataset-file-label">Kéo thả hoặc chọn tệp .CSV, .ZIP, .PARQUET, .XML, .PDF</div>
+                  <div class="dropzone-desc" id="real-dataset-dropzone-desc">Đọc dạng luồng theo lô, an toàn tới 600 MB</div>
+                  <button type="button" class="btn btn-outline-primary btn-sm" id="btn-real-browse">Chọn tệp dữ liệu</button>
+                </div>
+
+                <div class="real-controls-panel">
+                  <div class="real-controls-row">
+                    <div class="real-field-group">
+                      <label for="real-dataset-max-rows">Giới hạn dòng nạp</label>
+                      <select id="real-dataset-max-rows" class="role-select">
+                        <option value="300">300 dòng (Nhanh)</option>
+                        <option value="500" selected>500 dòng (Khuyên dùng)</option>
+                        <option value="1500">1.500 dòng</option>
+                        <option value="3000">3.000 dòng</option>
+                        <option value="5000">5.000 dòng</option>
+                        <option value="10000">10.000 dòng</option>
+                        <option value="25000">25.000 dòng</option>
+                        <option value="50000">50.000 dòng</option>
+                      </select>
+                    </div>
+                    <div class="real-field-group">
+                      <label for="real-dataset-filter-country">Lọc quốc gia hoặc từ khóa</label>
+                      <input type="text" id="real-dataset-filter-country" class="real-text-input" placeholder="VD: VN, UK, Singapore...">
+                    </div>
+                  </div>
+
+                  <div class="real-checkbox-row">
+                    <label class="real-check-label">
+                      <input type="checkbox" id="real-dataset-use-ai" checked>
+                      <span>Gợi ý ánh xạ cột chống ảo giác bằng mô hình AI (<code>graphai-qwen38-27b</code> / <code>graphai-qwen3</code>) khi gặp CSV lạ</span>
+                    </label>
+                    <label class="real-check-label real-danger-label">
+                      <input type="checkbox" id="real-dataset-clear-existing">
+                      <span>Xóa dữ liệu đồ thị cũ trước khi nạp (cẩn trọng)</span>
+                    </label>
+                  </div>
+
+                  <details class="real-advanced-config" id="real-dataset-advanced-config">
+                    <summary>Tùy chỉnh nạp Neo4j nâng cao</summary>
+                    <div class="real-advanced-grid">
+                      <div class="real-field-group">
+                        <label for="real-dataset-shared-strategy">Chiến lược cạnh đồng thuộc tính (SHARED_*)</label>
+                        <select id="real-dataset-shared-strategy" class="role-select" title="Cây sao đầy đủ mega-hub — 0% mất công ty (Khuyên dùng)">
+                          <option value="hybrid_star" selected>Cây sao đầy đủ mega-hub (Khuyên dùng)</option>
+                          <option value="full_star">Cây sao tuyến tính toàn bộ</option>
+                          <option value="clique">Nối đủ cặp O(N²) — chỉ tập nhỏ</option>
+                          <option value="skip">Chỉ giữ cạnh chuẩn — nhanh nhất</option>
+                        </select>
+                      </div>
+                      <div class="real-field-group">
+                        <label for="real-dataset-batch-size">Kích thước lô MERGE (bản ghi/lô)</label>
+                        <select id="real-dataset-batch-size" class="role-select">
+                          <option value="250">250 bản ghi / lô</option>
+                          <option value="500" selected>500 bản ghi / lô (Mặc định)</option>
+                          <option value="1000">1.000 bản ghi / lô</option>
+                          <option value="2000">2.000 bản ghi / lô</option>
+                        </select>
+                      </div>
+                    </div>
+                  </details>
+
+                  <div class="real-controls-actions">
+                    <button type="button" class="btn btn-primary btn-sm" id="btn-real-preview" disabled>Phân tích &amp; xem trước</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Right Column: Empty Hint, Schema Mapping Preview & Commit Result -->
+              <div class="real-ingest-right">
+                <div class="real-empty-hint" id="real-dataset-empty-hint">
+                  <div class="real-empty-hint-title">Chưa có tệp dữ liệu để xem trước lược đồ</div>
+                  <p class="real-empty-hint-desc">Chọn tệp CSV, ZIP, Parquet hoặc XML ở cột bên trái và nhấn Phân tích &amp; xem trước. Khung này sẽ hiển thị bảng ánh xạ cột sang các nút Company, Invoice, Payment trên Neo4j cùng 5 dòng dữ liệu mẫu đã lọc nhãn rò rỉ trước khi nạp chính thức.</p>
+                  <div class="real-empty-steps">
+                    <span>1. Đọc mẫu tệp nguồn</span>
+                    <span>2. Kiểm tra ánh xạ cột Pydantic</span>
+                    <span>3. Hợp nhất MERGE vào Neo4j</span>
+                  </div>
+                </div>
+
+                <div class="real-preview-panel" id="real-dataset-preview-panel" style="display: none;">
+                  <div class="real-preview-meta-bar">
+                    <div class="real-badges-group">
+                      <span class="tab-badge" id="real-dataset-kind-badge">--</span>
+                      <span class="tab-badge" id="real-dataset-map-source-badge">--</span>
+                    </div>
+                    <div class="real-zip-wrap" id="real-dataset-zip-wrap" style="display: none;">
+                      <label for="real-dataset-zip-member">Tệp trong ZIP:</label>
+                      <select id="real-dataset-zip-member" class="role-select"></select>
+                    </div>
+                  </div>
+                  <p class="real-ai-note" id="real-dataset-ai-note" style="display: none;"></p>
+                  <div id="tax-review" hidden></div>
+
+                  <div class="real-subsection-title">Ánh xạ cột sang thực thể đồ thị Neo4j (có thể chỉnh sửa trước khi nạp)</div>
+                  <div class="real-mapping-grid" id="real-dataset-mapping-grid"></div>
+
+                  <div class="real-subsection-title">Xem trước tối đa 5 dòng đầu tiên (đã lọc nhãn rò rỉ)</div>
+                  <div class="items-table-wrap real-preview-table-wrap">
+                    <table class="app-table" id="real-dataset-preview-table">
+                      <thead></thead>
+                      <tbody></tbody>
+                    </table>
+                  </div>
+
+                  <div class="real-commit-footer">
+                    <button type="button" class="btn btn-primary btn-sm" id="btn-real-ingest-commit">Xác nhận &amp; nạp vào Neo4j</button>
+                  </div>
+                </div>
+
+                <div class="real-result-card" id="real-dataset-result-card" style="display: none;">
+                  <div class="real-result-summary" id="real-dataset-result-text"></div>
+                  <div class="real-result-actions">
+                    <button type="button" class="btn btn-primary btn-sm" id="btn-real-view-graph">Mở trên đồ thị 5 tầng</button>
+                    <button type="button" class="btn btn-outline-primary btn-sm" id="btn-real-run-rules">Quét 8 quy tắc rủi ro</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+        </section>
+
+        <!-- TAB 2: Rule Engine (R001 - R008) -->
+        <section class="tab-pane" id="tab-rules" role="tabpanel" aria-labelledby="tab-btn-rules" tabindex="0">
+          <p class="pane-spec-line">Quét quy tắc và xếp ưu tiên bằng GNN trên Neo4j. Chọn GNN · Cần xác minh để xem ứng viên ngoài quy tắc.</p>
+
+          <div class="rules-control-bar">
+            <div>
+              <div class="filter-header-label">Lọc theo quy tắc nghiệp vụ</div>
+              <div class="rule-badges-filter" id="rule-badges-filter">
+                <span class="rule-filter-pill" aria-hidden="true"></span>
+                <button type="button" class="rule-filter-chip active" data-rule="ALL">Tất cả</button>
+                <button type="button" class="rule-filter-chip" data-rule="R001">R001 · Vòng tròn</button>
+                <button type="button" class="rule-filter-chip" data-rule="R002">R002 · DN vỏ bọc</button>
+                <button type="button" class="rule-filter-chip" data-rule="R003">R003 · Đột biến</button>
+                <button type="button" class="rule-filter-chip" data-rule="R004">R004 · Thiếu sự kiện</button>
+                <button type="button" class="rule-filter-chip" data-rule="R005">R005 · Trái ngành</button>
+                <button type="button" class="rule-filter-chip" data-rule="R006">R006 · Danh sách rủi ro</button>
+                <button type="button" class="rule-filter-chip" data-rule="R007">R007 · Chung giám đốc</button>
+                <button type="button" class="rule-filter-chip" data-rule="R008">R008 · Dòng tiền</button>
+                <button type="button" class="rule-filter-chip" data-rule="GNN">GNN · Cần xác minh</button>
+              </div>
+            </div>
+
+            <div class="rules-actions-right">
+              <div>
+                <div class="min-score-label">
+                  Điểm rủi ro tối thiểu: <span id="min-score-val" class="score-number-tag tabular-nums">60</span>
+                </div>
+                <input type="range" id="min-score-slider" min="0" max="100" value="60" class="score-range-slider" aria-label="Điểm rủi ro tối thiểu">
+              </div>
+
+              <button type="button" class="btn btn-primary btn-sm" id="btn-re-run-detectors">
+                <span>Quét lại bộ quy tắc</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="findings-grid" id="findings-cards-container">
+            <!-- Rendered by JS -->
+          </div>
+        </section>
+
+        <!-- TAB 3: Interactive Evidence Graph Explorer (Split-Horizon + Ego-Cluster Workbench) -->
+        <section class="tab-pane" id="tab-graph" role="tabpanel" aria-labelledby="tab-btn-graph" tabindex="0">
+          <div class="graph-explorer-wrapper" id="graph-wrapper">
+            <!-- Compact Unified Graph Control Toolbar -->
+            <div class="graph-toolbar-bar" role="toolbar" aria-label="Điều khiển đồ thị">
+              <div class="graph-toolbar-group graph-toolbar-search">
+                <input type="text" class="graph-mst-input" id="graph-mst-input" placeholder="Nhập MST / ID nút..." aria-label="Nhập mã số thuế hoặc ID nút để tải cụm đồ thị">
+                <button type="button" class="btn btn-sm btn-primary" id="btn-graph-search-mst">Tải cụm</button>
+                <button type="button" class="btn btn-sm btn-outline-primary" id="btn-graph-overview" title="Hiển thị bản đồ siêu cụm đại diện cho toàn bộ cơ sở dữ liệu Neo4j">Toàn đồ thị</button>
+                <button type="button" class="btn btn-sm btn-outline-primary" id="btn-refresh-subgraph" title="Chuyển sang cụm cảnh báo tiếp theo">Cụm khác</button>
+              </div>
+
+              <div class="graph-toolbar-group">
+                <div class="graph-seg-group" id="graph-layout-switcher" role="group" aria-label="Chế độ bố cục đồ thị">
+                  <button type="button" class="graph-seg-btn is-active" data-graph-layout="ego" title="Xếp đồng tâm quanh thực thể trung tâm và gom cụm hub lớn">Đồng tâm</button>
+                  <button type="button" class="graph-seg-btn" data-graph-layout="force" title="Bố cục mạng cụm lực đàn hồi, kéo thả tự do">Mạng cụm</button>
+                  <button type="button" class="graph-seg-btn" data-graph-layout="layered" title="Bố cục luồng phân tầng thích ứng (tự ẩn cột trống)">Luồng</button>
+                </div>
+                <button type="button" class="btn btn-sm btn-outline-primary graph-legacy-cycle-btn" id="btn-toggle-graph-layout" title="Chuyển đổi nhanh chế độ bố cục đồ thị">Bố cục: Đồng tâm</button>
+
+                <div class="graph-seg-group" id="graph-hop-switcher" role="group" aria-label="Độ sâu mở rộng hop">
+                  <button type="button" class="graph-seg-btn" data-graph-hop="1">1 hop</button>
+                  <button type="button" class="graph-seg-btn is-active" data-graph-hop="2">2 hop</button>
+                  <button type="button" class="graph-seg-btn" data-graph-hop="4">Toàn cụm</button>
+                </div>
+
+                <select class="graph-cap-select" id="graph-node-cap" aria-label="Giới hạn số nút hiển thị" title="Ngưỡng tải và hiển thị nút tối đa (bảo vệ hiệu năng trình duyệt)">
+                  <option value="80">80 nút</option>
+                  <option value="200" selected>200 nút</option>
+                  <option value="500">500 nút</option>
+                  <option value="1500">1.500 nút</option>
+                </select>
+
+                <button type="button" class="btn btn-sm btn-outline-primary" id="btn-graph-expand-all" title="Mở rộng toàn bộ các cụm con đang thu gọn trên màn hình">Mở hết cụm con</button>
+              </div>
+
+              <div class="graph-toolbar-group">
+                <button type="button" class="btn btn-sm btn-rose" id="btn-highlight-cycles" title="Tô sáng chu kỳ giao dịch khép kín">Chu trình</button>
+                <button type="button" class="btn btn-sm btn-cyan" id="btn-highlight-ai-evidence" title="Tô sáng các thực thể và cạnh bằng chứng AI đã trích dẫn">AI</button>
+                <button type="button" class="btn btn-sm btn-outline-primary" id="btn-graph-highlight-gnn" title="Tô sáng đường dẫn giải trình Gradient × Input của GNN đa quan hệ">GNN</button>
+                <button type="button" class="btn btn-sm btn-outline-primary" id="btn-toggle-edge-bundling" title="Gộp nhiều cạnh trùng giữa hai thực thể thành một đường kèm số lượng">Gộp cạnh: Bật</button>
+                <button type="button" class="btn btn-sm btn-outline-primary" id="btn-toggle-derived-links" title="Ẩn hoặc hiện các đường liên kết gián tiếp giữa các bên">Liên kết gián tiếp: Bật</button>
+                <button type="button" class="btn btn-sm btn-outline-primary" id="btn-toggle-kg-extract" title="Trích xuất đồ thị tri thức từ văn bản tự do (BCTC, hợp đồng) và duyệt HITL">Trích xuất KG từ văn bản</button>
+                <button type="button" class="btn btn-sm btn-outline-primary" id="btn-graph-fullscreen" title="Mở rộng đồ thị toàn màn hình (nhấn Esc để thoát)">Toàn màn hình</button>
+              </div>
+            </div>
+
+            <!-- Collapsible Text-to-KG Working Graph & HITL Panel -->
+            <div class="real-dataset-card" id="kg-extract-panel" style="margin-bottom: 10px;" hidden>
+              <div class="real-ingest-split">
+                <div class="real-ingest-left">
+                  <div class="card-section-head">
+                    <h3 class="card-section-title">Trích xuất Đồ thị Tri thức ([MODE: KG_EXTRACT])</h3>
+                    <span class="tab-badge" id="kg-extract-status-badge">Đồ thị làm việc tạm</span>
+                  </div>
+                  <textarea id="kg-extract-textarea" class="cypher-textarea" rows="4" placeholder="Dán đoạn BCTC, hợp đồng, hồ sơ doanh nghiệp (tiếng Việt hoặc Anh) để model rút trích thực thể, quan hệ kèm evidence_span và trạng thái pending HITL..."></textarea>
+                  <div class="real-controls-actions" style="margin-top: 8px; display: flex; gap: 8px;">
+                    <button type="button" class="btn btn-sm btn-primary" id="btn-run-kg-extract">Trích xuất đồ thị làm việc</button>
+                    <button type="button" class="btn btn-sm btn-outline-primary" id="btn-commit-working-kg" disabled>Ghi cạnh đã duyệt vào Neo4j</button>
+                  </div>
+                </div>
+                <div class="real-ingest-right">
+                  <div class="real-subsection-title">Danh sách cạnh cần duyệt HITL (nét đứt hổ phách = pending)</div>
+                  <div id="kg-hitl-edges-list" class="items-table-wrap" style="max-height: 170px; overflow-y: auto;">
+                    <div class="drawer-empty-state">Chưa trích xuất cạnh nào; hãy nhập văn bản bên trái và nhấn Trích xuất đồ thị làm việc.</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- TIER 1 (TOP ~68%): Full-Width Spacious Dot-Grid Graph Canvas -->
+            <div class="graph-stage-split">
+              <div class="graph-canvas-panel">
+                <div class="graph-lanes-bar" id="graph-lanes-bar" aria-label="Các tầng luồng giao dịch" hidden>
+                  <!-- Dynamically populated with non-empty lanes when in layered mode -->
+                </div>
+
+                <div class="canvas-relative-container">
+                  <!-- Floating HUD Top: Breadcrumbs & Scale Status -->
+                  <div class="graph-hud-top" id="graph-hud-top">
+                    <nav class="graph-breadcrumb-bar" id="graph-breadcrumb-bar" aria-label="Vết truy đồ thị">
+                      <span class="crumb-muted">Sẵn sàng nạp đồ thị tri thức Neo4j</span>
+                    </nav>
+                    <div class="graph-stats-pill tabular-nums" id="graph-stats-pill">0 thực thể · 0 quan hệ</div>
+                  </div>
+
+                  <canvas id="graph-canvas" aria-label="Đồ thị quan hệ thực thể và dòng tiền"></canvas>
+
+                  <!-- Floating HUD Bottom-Right: Zoom & Fullscreen Pill -->
+                  <div class="graph-zoom-pill" role="group" aria-label="Thu phóng đồ thị">
+                    <button type="button" class="btn btn-sm btn-outline-primary" id="btn-graph-zoom-in" title="Phóng to" aria-label="Phóng to">+</button>
+                    <button type="button" class="btn btn-sm btn-outline-primary" id="btn-graph-zoom-out" title="Thu nhỏ" aria-label="Thu nhỏ">-</button>
+                    <button type="button" class="btn btn-sm btn-outline-primary" id="btn-graph-reset" title="Căn giữa vừa khung nhìn">Căn giữa</button>
+                    <button type="button" class="btn btn-sm btn-outline-primary" id="btn-graph-fullscreen-fab" title="Toàn màn hình" aria-label="Mở toàn màn hình">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polyline points="15 3 21 3 21 9"/>
+                        <polyline points="9 21 3 21 3 15"/>
+                        <line x1="21" y1="3" x2="14" y2="10"/>
+                        <line x1="3" y1="21" x2="10" y2="14"/>
+                      </svg>
+                    </button>
+                  </div>
+
+                  <div class="graph-loading-overlay" id="graph-loading-overlay" style="display: none;">
+                    <div class="loading-spinner"></div>
+                    <span class="loading-text" id="graph-loading-text">Đang truy xuất đồ thị tri thức từ Neo4j...</span>
+                  </div>
+                </div>
+
+                <!-- Interactive Filter Legend Bar -->
+                <div class="graph-legend-bar" id="graph-legend-bar" aria-label="Bộ lọc và chú giải thực thể">
+                  <div class="legend-group" id="graph-entity-filters">
+                    <span class="legend-group-label">Lọc thực thể:</span>
+                    <button type="button" class="legend-filter-chip" data-entity-type="Company" aria-pressed="true"><span class="legend-color-dot dot-company"></span>Doanh nghiệp (DN)<span class="legend-count tabular-nums" data-type-count="Company">0</span></button>
+                    <button type="button" class="legend-filter-chip" data-entity-type="Person" aria-pressed="true"><span class="legend-color-dot dot-person"></span>Cá nhân / GĐ (CN)<span class="legend-count tabular-nums" data-type-count="Person">0</span></button>
+                    <button type="button" class="legend-filter-chip" data-entity-type="Address" aria-pressed="true"><span class="legend-color-dot dot-address"></span>Địa chỉ ĐKKD (ĐC)<span class="legend-count tabular-nums" data-type-count="Address">0</span></button>
+                    <button type="button" class="legend-filter-chip" data-entity-type="Invoice" aria-pressed="true"><span class="legend-color-dot dot-invoice"></span>Hóa đơn (HĐ)<span class="legend-count tabular-nums" data-type-count="Invoice">0</span></button>
+                    <button type="button" class="legend-filter-chip" data-entity-type="BankAccount" aria-pressed="true"><span class="legend-color-dot dot-bank"></span>TK Ngân hàng (TK)<span class="legend-count tabular-nums" data-type-count="BankAccount">0</span></button>
+                    <button type="button" class="legend-filter-chip" data-entity-type="Payment" aria-pressed="true"><span class="legend-color-dot dot-payment"></span>Dòng tiền (TT)<span class="legend-count tabular-nums" data-type-count="Payment">0</span></button>
+                  </div>
+                  <div class="legend-group legend-edge-guide">
+                    <span class="legend-item">
+                      <svg width="16" height="8" viewBox="0 0 18 8" aria-hidden="true"><line x1="0" y1="4" x2="18" y2="4" stroke="#0284c7" stroke-width="2"/></svg>
+                      <span>Quan hệ gốc</span>
+                    </span>
+                    <span class="legend-item">
+                      <svg width="16" height="8" viewBox="0 0 18 8" aria-hidden="true"><line x1="0" y1="4" x2="18" y2="4" stroke="#ea580c" stroke-width="2" stroke-dasharray="3 2"/></svg>
+                      <span>Bắc cầu / Gián tiếp</span>
+                    </span>
+                    <span class="legend-item">
+                      <svg width="16" height="8" viewBox="0 0 18 8" aria-hidden="true"><line x1="0" y1="4" x2="18" y2="4" stroke="#1d5fbf" stroke-width="2" stroke-dasharray="2 2"/></svg>
+                      <span>Cụm +N thu gọn (bấm để mở)</span>
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- TIER 2 (BOTTOM ~32%, Collapsible): Unified 3-Tab Bottom Dock -->
+            <div class="graph-bottom-dock" id="graph-bottom-dock">
+              <div class="graph-dock-header">
+                <div class="graph-dock-tabs" role="tablist" aria-label="Bảng dữ liệu đồ thị">
+                  <button type="button" class="graph-dock-tab is-active" data-dock-tab="inspector" role="tab" aria-selected="true">Chi tiết thực thể</button>
+                  <button type="button" class="graph-dock-tab" data-dock-tab="relations" role="tab" aria-selected="false">
+                    <span>Bảng cầu nối các bên</span>
+                    <span class="tab-badge tabular-nums" id="party-rel-count-badge">0</span>
+                  </button>
+                  <button type="button" class="graph-dock-tab" data-dock-tab="cypher" role="tab" aria-selected="false">Truy vấn Cypher / DSL</button>
+                </div>
+                <div class="graph-dock-controls">
+                  <button type="button" class="btn btn-sm btn-outline-primary" id="btn-toggle-graph-dock">Thu gọn bảng</button>
+                </div>
+              </div>
+
+              <div class="graph-dock-body" id="graph-dock-body">
+                <!-- Dock Tab 1: Horizontal 3-Column Node Inspector Drawer -->
+                <div class="graph-dock-panel is-active" id="dock-panel-inspector">
+                  <aside class="node-drawer node-drawer-docked" id="node-drawer" aria-label="Chi tiết thực thể được chọn">
+                    <div class="drawer-header">
+                      <div class="drawer-title-wrap">
+                        <div class="drawer-node-type-label" id="drawer-node-type">Chưa chọn thực thể</div>
+                        <div class="drawer-node-title-label" id="drawer-node-title">Chọn một nút hoặc siêu cụm trên đồ thị phía trên</div>
+                      </div>
+                      <div class="drawer-action-group">
+                        <button type="button" class="btn btn-primary btn-sm" id="btn-drawer-expand-neighbors">Mở rộng lân cận</button>
+                        <button type="button" class="btn btn-outline-primary btn-sm" id="btn-drawer-set-center">Đặt làm tâm</button>
+                        <button type="button" class="btn btn-outline-primary btn-sm" id="btn-drawer-investigate">Thẩm định thực thể</button>
+                        <button type="button" class="btn btn-rose btn-sm" id="btn-drawer-create-ticket">Tạo Ticket kiểm soát</button>
+                        <button type="button" class="drawer-close-btn" id="btn-close-drawer" aria-label="Bỏ chọn thực thể">
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <line x1="18" y1="6" x2="6" y2="18"/>
+                            <line x1="6" y1="6" x2="18" y2="18"/>
+                          </svg>
+                        </button>
+                      </div>
+                    </div>
+
+                    <div id="drawer-node-props" class="drawer-properties-content">
+                      <div class="drawer-empty-state">
+                        Bấm vào bất kỳ nút nào trên đồ thị để xem thuộc tính chuẩn hóa và danh sách đối tác; bấm nút cụm <strong>+N</strong> để bung cụm đó hoặc nhấn <strong>Mở hết cụm con</strong> để xem toàn bộ.
+                      </div>
+                    </div>
+                  </aside>
+                </div>
+
+                <!-- Dock Tab 2: Party-to-Party Relationship Matrix -->
+                <div class="graph-dock-panel" id="dock-panel-relations" hidden>
+                  <div class="cypher-console-card cypher-console-docked" id="party-relationships-card">
+                    <div class="cypher-header-row">
+                      <div>
+                        <div class="cypher-title">Bảng đối chiếu cầu nối và quan hệ giữa các bên</div>
+                        <p class="cypher-sub-caption">Bấm vào một dòng bất kỳ để tô sáng trực tiếp các bên tham gia và chứng từ trung gian trên đồ thị phía trên.</p>
+                      </div>
+                      <div class="rule-badges-filter" id="party-rel-filter-bar" role="group" aria-label="Lọc mối quan hệ giữa các bên">
+                        <button type="button" class="rule-filter-chip active" data-rel-filter="ALL">Tất cả</button>
+                        <button type="button" class="rule-filter-chip" data-rel-filter="DERIVED">Liên kết suy diễn</button>
+                        <button type="button" class="rule-filter-chip" data-rel-filter="TRADE_INVOICE">Hóa đơn &amp; mua bán</button>
+                        <button type="button" class="rule-filter-chip" data-rel-filter="SHARED_IDENTITY">Đồng sở hữu định danh</button>
+                      </div>
+                    </div>
+                    <div class="items-table-wrap party-rel-table-scroll">
+                      <table class="app-table" id="party-relationships-table">
+                        <thead>
+                          <tr>
+                            <th class="col-party">Bên A (vai trò)</th>
+                            <th class="col-rel">Quan hệ nghiệp vụ</th>
+                            <th class="col-party">Bên B (vai trò)</th>
+                            <th class="col-bridge">Cầu nối / chứng từ trung gian</th>
+                            <th class="col-evidence">Loại bằng chứng</th>
+                          </tr>
+                        </thead>
+                        <tbody id="party-relationships-tbody">
+                          <tr>
+                            <td colspan="5" class="table-empty-cell">Chưa có dữ liệu mối quan hệ; chọn một siêu cụm, cảnh báo hoặc nhập MST để tải cụm đồ thị.</td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Dock Tab 3: Read-Only Reviewed Cypher Console -->
+                <div class="graph-dock-panel" id="dock-panel-cypher" hidden>
+                  <div class="cypher-console-card cypher-console-docked">
+                    <div class="cypher-header-row">
+                      <div class="cypher-title">Ba truy vấn chỉ đọc đã phê duyệt</div>
+                      <div class="cypher-preset-buttons">
+                        <button type="button" class="btn btn-sm btn-outline-primary" id="btn-preset-r001">Mẫu 1: Quan hệ hóa đơn</button>
+                        <button type="button" class="btn btn-sm btn-outline-primary" id="btn-preset-r008">Mẫu 2: Thanh toán hóa đơn</button>
+                        <button type="button" class="btn btn-sm btn-outline-primary" id="btn-preset-shared-bank">Mẫu 3: Dùng chung tài khoản</button>
+                      </div>
+                    </div>
+                    <textarea class="cypher-input" id="cypher-input-text" readonly placeholder="Chọn một trong ba truy vấn mẫu ở trên" aria-label="Câu lệnh truy vấn Cypher"></textarea>
+                    <div class="cypher-execute-footer">
+                      <button type="button" class="btn btn-primary btn-sm" id="btn-execute-cypher">Thực thi truy vấn</button>
+                    </div>
+                    <div id="cypher-result-box" style="display: none;">
+                      <div class="items-table-wrap cypher-result-scroll">
+                        <table class="app-table" id="cypher-result-table">
+                          <!-- Dynamically populated -->
+                        </table>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 4: Multi-Agent Audit Pipeline -->
+        <section class="tab-pane" id="tab-agent" role="tabpanel" aria-labelledby="tab-btn-agent" tabindex="0">
+          <div class="tab-agent-header">
+            <div>
+              <h2 class="pane-title">Quy trình thẩm định tự động 4 tác tử</h2>
+              <p class="pane-subtitle">Đối chiếu thông tin doanh nghiệp, phân tích đồ thị, chấm điểm và giải trình theo bằng chứng.</p>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" id="btn-trigger-agent-run">
+              <span>Chạy thẩm định cảnh báo đang chọn</span>
+            </button>
+          </div>
+
+          <!-- 4-Agent Cards Pipeline -->
+          <div class="multi-agent-pipeline multi-agent-pipeline-4">
+            <div class="agent-node-card" id="agent-card-inspector">
+              <div class="agent-badge-step">Bước 1 · Đối chiếu pháp lý</div>
+              <div class="agent-name-title">Tác tử Thanh tra thuế</div>
+              <div class="agent-role-sub">Kiểm tra thông tin đăng ký kinh doanh và tình trạng hoạt động MST</div>
+              <div class="agent-log-box" id="inspector-log-stream">[Sẵn sàng] Đang chờ yêu cầu thẩm định...</div>
+            </div>
+
+            <div class="agent-node-card" id="agent-card-graph-audit">
+              <div class="agent-badge-step">Bước 2 · Khai phá đồ thị &amp; GNN</div>
+              <div class="agent-name-title">Tác tử Kiểm toán đồ thị (+ GNN)</div>
+              <div class="agent-role-sub">Truy vết cụm giao dịch con, dòng tiền xoay vòng và điểm đồ thị nơ-ron GNN đa quan hệ</div>
+              <div class="agent-log-box" id="graph-audit-log-stream">[Sẵn sàng] Đang chờ kết quả từ bước pháp lý...</div>
+            </div>
+
+            <div class="agent-node-card" id="agent-card-cro">
+              <div class="agent-badge-step">Bước 3 · Chấm điểm tất định</div>
+              <div class="agent-name-title">Tác tử Kiểm soát rủi ro (CRO)</div>
+              <div class="agent-role-sub">Tổng hợp chỉ báo định lượng và xác lập kết luận quy tắc</div>
+              <div class="agent-log-box" id="cro-log-stream">[Sẵn sàng] Đang chờ dữ liệu tổng hợp...</div>
+            </div>
+
+            <div class="agent-node-card agent-card-ai" id="agent-card-ai-reasoner">
+              <div class="agent-badge-step agent-badge-ai">Bước 4 · Giải trình</div>
+              <div class="agent-name-title" id="agent-4-title">Tác tử Suy luận AI (Qwen3.8-27B)</div>
+              <div class="agent-role-sub">Đối chiếu nguồn suy luận và mã trích dẫn trên đồ thị</div>
+              <div class="agent-log-box" id="ai-reasoner-log-stream">[Sẵn sàng] Đang chờ tập bằng chứng để giải trình...</div>
+            </div>
+          </div>
+
+          <!-- Executive Synthesis Box -->
+          <div class="cro-synthesis-card" id="cro-synthesis-card">
+            <div class="cro-title-row">
+              <div>
+                <div class="cro-header-tag">Hồ sơ kết luận kiểm soát rủi ro (CRO)</div>
+                <div class="cro-target-title" id="cro-finding-target">Hồ sơ: Chưa chạy thẩm định</div>
+              </div>
+              <div class="risk-score-badge critical tabular-nums" id="cro-final-score-badge">Điểm rủi ro: --/100</div>
+            </div>
+
+            <div class="cro-executive-text" id="cro-executive-content">
+              Nhấn Chạy thẩm định cảnh báo đang chọn để thực thi quy trình kiểm tra 4 bước và lập hồ sơ đối chiếu bằng chứng.
+            </div>
+          </div>
+
+          <!-- Decision Comparison Matrix: Unified 3-Column Scorecard (CRO · GNN · Qwen3.8-27B) -->
+          <div class="decision-comparison-card" id="decision-comparison-card">
+            <div class="comparison-header">
+              <div>
+                <h3 class="comparison-title">Bảng đối soát &amp; chấm điểm hợp nhất: Quy tắc tất định · GNN đa quan hệ · Qwen3.8-27B</h3>
+                <p class="comparison-subtitle">Một mặt bằng đối soát thống nhất: Quy tắc tất định (CRO) giữ chuẩn mực định lượng pháp lý, GNN + Ensemble chấm xác suất cấu trúc đồ thị, và Qwen3.8-27B giải trình chuỗi bằng chứng.</p>
+              </div>
+              <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+                <button type="button" class="btn btn-sm btn-outline-primary" id="btn-highlight-gnn-path" title="Chuyển sang Đồ thị tri thức và tô sáng đường dẫn giải trình GNN">
+                  <span>Tô sáng đường dẫn GNN</span>
+                </button>
+                <button type="button" class="btn btn-sm btn-cyan" id="btn-comp-highlight-graph" title="Chuyển sang Đồ thị tri thức và tô sáng các thực thể được trích dẫn">
+                  <span>Tô sáng bằng chứng trên đồ thị</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="comparison-grid comparison-grid-3">
+              <div class="comparison-col col-deterministic">
+                <div class="col-pill pill-rule" id="compare-rule-pill">Quy tắc tất định (Rule Engine &amp; CRO)</div>
+                <div class="comp-box">
+                  <div class="comp-label">Kết luận sàng lọc</div>
+                  <div class="comp-verdict" id="comp-rule-verdict">--</div>
+                </div>
+                <div class="comp-box">
+                  <div class="comp-label" id="compare-score-label">Điểm rủi ro định lượng (CRO tất định)</div>
+                  <div class="comp-score tabular-nums" id="comp-rule-score">--/100</div>
+                  <div class="comp-sub" id="comp-neuro-symbolic-score" style="font-size:0.78rem; color:var(--text-dim); margin-top:0.2rem;">Hợp nhất Neuro-Symbolic (CRO + GNN + Ensemble): --/100</div>
+                </div>
+                <div class="comp-box">
+                  <div class="comp-label">Căn cứ cấu trúc và dữ liệu</div>
+                  <p class="comp-desc" id="comp-rule-basis">Chờ khởi chạy quy trình thẩm định tác tử...</p>
+                </div>
+                <div class="comp-box">
+                  <div class="comp-label">Giá trị nghiệp vụ</div>
+                  <div class="comp-meta" id="comp-rule-weight">Cơ sở định lượng nhất quán phục vụ lập hồ sơ kiểm tra theo Luật Quản lý thuế.</div>
+                </div>
+              </div>
+
+              <div class="comparison-col col-gnn">
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap;">
+                  <div class="col-pill pill-gnn" style="margin-bottom: 0;">Đồ thị nơ-ron &amp; Tổ hợp (GNN)</div>
+                  <span class="tab-badge" id="gnn-model-status-badge">Chưa chạy GNN</span>
+                </div>
+                <div class="comp-box">
+                  <div class="comp-label">Điểm tổ hợp xác suất rủi ro (<code>Hybrid Risk Ensemble</code>)</div>
+                  <div class="comp-score tabular-nums" id="risk-ensemble-score-val">--/100</div>
+                  <div class="comp-sub" id="risk-ensemble-breakdown-val" style="font-size:0.78rem; color:var(--text-dim); margin-top:0.2rem;">LightGBM · XGBoost · GNN</div>
+                </div>
+                <div class="comp-box">
+                  <div class="comp-label">Điểm sàng lọc nơ-ron cực đại (<code>max_gnn_risk</code>)</div>
+                  <div class="comp-score tabular-nums" id="gnn-max-risk-val">--/100</div>
+                </div>
+                <div class="comp-box">
+                  <div class="comp-label">Vai trò chấm điểm hợp nhất</div>
+                  <div class="comp-meta">GNN đa quan hệ (Reichenbach) &amp; cây quyết định hỗ trợ định lượng xác suất rủi ro cấu trúc đồng bộ vào hồ sơ CRO.</div>
+                </div>
+              </div>
+
+              <div class="comparison-col col-ai">
+                <div class="col-pill pill-ai" id="compare-ai-pill">Giải trình mô hình AI (Qwen3.8-27B)</div>
+                <div class="comp-box">
+                  <div class="comp-label">Khuyến nghị xử lý</div>
+                  <div class="comp-verdict ai-verdict" id="comp-ai-verdict">--</div>
+                </div>
+                <div class="comp-box">
+                  <div class="comp-label">Độ tự tin ước lượng</div>
+                  <div class="comp-score ai-score tabular-nums" id="comp-ai-confidence">--%</div>
+                </div>
+                <div class="comp-box">
+                  <div class="comp-label">Nhận định mắt xích trọng yếu</div>
+                  <p class="comp-desc" id="comp-ai-motive">Mô hình sẽ đối chiếu chuỗi hóa đơn và dòng tiền để tóm tắt dấu hiệu bất thường...</p>
+                </div>
+                <div class="comp-box">
+                  <div class="comp-label">Vai trò kiểm soát</div>
+                  <div class="comp-meta ai-meta">Hỗ trợ đọc hiểu nhanh hồ sơ phức tạp; không thay thế kết luận quy tắc tất định.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Consolidated Technical Evidence Drawer (Collapsed by Default) -->
+          <details class="comparison-card agent-technical-details" id="finhrm-gnn-audit-card">
+            <summary class="agent-details-summary">
+              <div class="agent-summary-text">
+                <div class="comparison-card-title">Chi tiết giải trình kỹ thuật &amp; kiểm toán ký hiệu (GNN · TreeSHAP · Kiểm toán C1–C5)</div>
+                <div class="comparison-card-sub">Bấm để mở/thu gọn đường dẫn đạo hàm Gradient × Input, điểm rủi ro theo doanh nghiệp, phân rã TreeSHAP, liên kết suy diễn <code>derived=True</code> và kiểm toán nhất quán C1–C5.</div>
+              </div>
+              <div class="agent-summary-badges">
+                <span class="tab-badge" id="symbolic-consistency-badge">Chưa kiểm toán</span>
+                <span class="details-toggle-hint">Xem chi tiết</span>
+              </div>
+            </summary>
+
+            <div class="agent-details-body">
+              <div class="comparison-grid">
+                <div class="comparison-col">
+                  <div class="comp-box">
+                    <div class="comp-label">Đường dẫn giải trình Gradient × Input (<code>top_explanation_path</code>)</div>
+                    <ul class="comp-desc symbolic-list" id="gnn-explanation-path-list">
+                      <li>Chạy thẩm định tác tử để trích xuất đường dẫn cạnh có đóng góp đạo hàm cao nhất từ GNN.</li>
+                    </ul>
+                  </div>
+                </div>
+                <div class="comparison-col">
+                  <div class="comp-box">
+                    <div class="comp-label">Điểm rủi ro nơ-ron theo doanh nghiệp (GNN)</div>
+                    <ul class="comp-desc symbolic-list" id="gnn-hl-pointer-list">
+                      <li>Chưa có dữ liệu suy luận GNN.</li>
+                    </ul>
+                  </div>
+                  <div class="comp-box">
+                    <div class="comp-label">Yếu tố đóng góp chính (TreeSHAP tiếng Việt)</div>
+                    <ul class="comp-desc symbolic-list" id="risk-ensemble-factors-list">
+                      <li>Chạy thẩm định tác tử để xem các đặc trưng đồ thị &amp; hóa đơn đóng góp cao nhất.</li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+
+              <div class="agent-symbolic-subcard" id="symbolic-audit-card">
+                <div class="comparison-grid">
+                  <div class="comparison-col">
+                    <div class="comp-box">
+                      <div class="comp-label">Liên kết gián tiếp suy diễn (<code>derived=True</code>) · <span class="tabular-nums" id="symbolic-derived-count">0</span></div>
+                      <ul class="comp-desc symbolic-list" id="symbolic-derived-list">
+                        <li>Chạy thẩm định tác tử để trích xuất liên kết suy diễn (chung tài khoản NH, chung địa chỉ, chung giám đốc, mua bán gián tiếp).</li>
+                      </ul>
+                    </div>
+                    <div class="comp-box">
+                      <div class="comp-label">Cảnh báo sai lệch giữa Mô hình và CRO</div>
+                      <ul class="comp-desc symbolic-list" id="symbolic-violations-list">
+                        <li>Chưa có dữ liệu kiểm tra.</li>
+                      </ul>
+                    </div>
+                  </div>
+                  <div class="comparison-col">
+                    <div class="comp-box">
+                      <div class="comp-label">Vết thực thi từng bước</div>
+                      <ul class="comp-desc symbolic-list" id="symbolic-trace-list">
+                        <li>Chưa có vết thực thi.</li>
+                      </ul>
+                    </div>
+                    <div class="comp-box">
+                      <div class="comp-label">Kiểm định phản thực tế (ΔRisk) và chu kỳ dừng thích nghi (ACT)</div>
+                      <ul class="comp-desc symbolic-list" id="symbolic-faithfulness-list">
+                        <li>Chạy thẩm định để đo độ nhạy bằng chứng (ΔRisk) và nhật ký dừng thích nghi.</li>
+                      </ul>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </details>
+        </section>
+
+        <!-- TAB 5: Governance & Tickets -->
+        <section class="tab-pane" id="tab-tickets" role="tabpanel" aria-labelledby="tab-btn-tickets" tabindex="0">
+          <div class="tab-tickets-header">
+            <div>
+              <h2 class="pane-title">Quản lý và phê duyệt Ticket rủi ro</h2>
+              <p class="pane-subtitle">Theo dõi trạng thái xử lý và lưu vết kiểm toán đối với từng hồ sơ cảnh báo hóa đơn.</p>
+            </div>
+            <div class="tickets-header-actions">
+              <button type="button" class="btn btn-outline-primary btn-sm" id="btn-export-annotation-dataset" title="Xuất tập dữ liệu các hồ sơ đã xử lý phục vụ huấn luyện QLoRA">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                  <polyline points="7 10 12 15 17 10"/>
+                  <line x1="12" y1="15" x2="12" y2="3"/>
+                </svg>
+                <span>Xuất dữ liệu QLoRA</span>
+              </button>
+              <button type="button" class="btn btn-outline-primary btn-sm" id="btn-refresh-tickets">Làm mới Ticket</button>
+            </div>
+          </div>
+
+          <div class="tickets-kanban-board">
+            <div class="kanban-col new" id="col-new">
+              <div class="kanban-col-header">
+                <span class="kanban-col-title">Mới phát hiện</span>
+                <span class="tab-badge tabular-nums" id="badge-col-new">0</span>
+              </div>
+              <div class="kanban-cards-list" id="cards-col-new"></div>
+            </div>
+
+            <div class="kanban-col investigating" id="col-investigating">
+              <div class="kanban-col-header">
+                <span class="kanban-col-title">Đang thẩm tra</span>
+                <span class="tab-badge tabular-nums" id="badge-col-investigating">0</span>
+              </div>
+              <div class="kanban-cards-list" id="cards-col-investigating"></div>
+            </div>
+
+            <div class="kanban-col approved" id="col-approved">
+              <div class="kanban-col-header">
+                <span class="kanban-col-title">Đã được duyệt</span>
+                <span class="tab-badge tabular-nums" id="badge-col-approved">0</span>
+              </div>
+              <div class="kanban-cards-list" id="cards-col-approved"></div>
+            </div>
+
+            <div class="kanban-col rejected" id="col-rejected">
+              <div class="kanban-col-header">
+                <span class="kanban-col-title">Từ chối &amp; chuyển điều tra</span>
+                <span class="tab-badge tabular-nums" id="badge-col-rejected">0</span>
+              </div>
+              <div class="kanban-cards-list" id="cards-col-rejected"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 6: Comprehensive Audit Dossier & Export -->
+        <section class="tab-pane" id="tab-report" role="tabpanel" aria-labelledby="tab-btn-report" tabindex="0">
+          <div class="dossier-paper-container">
+            <div class="dossier-top-header">
+              <div>
+                <div class="dossier-authority-line">HỆ THỐNG KIỂM SOÁT NỘI BỘ · HỒ SƠ KIỂM TOÁN HÓA ĐƠN ĐIỆN TỬ</div>
+                <h2 class="dossier-main-h1">Báo cáo kiểm soát rủi ro hóa đơn và dòng tiền</h2>
+              <div class="dossier-meta-line" id="report-approval-summary"></div>
+              </div>
+              <button type="button" class="btn btn-primary btn-sm" onclick="window.print()">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="6 9 6 2 18 2 18 9"/>
+                  <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+                  <rect x="6" y="14" width="12" height="8"/>
+                </svg>
+                <span>In / Lưu PDF</span>
+              </button>
+            </div>
+
+            <div class="dossier-overview-grid">
+              <div class="dossier-stat-box">
+                <div class="dossier-box-label">Phạm vi tổng hợp</div>
+                <div class="dossier-box-title">Danh sách cảnh báo sàng lọc hiện hành</div>
+                <div class="dossier-box-caption">Nguồn dữ liệu và trạng thái kết nối Neo4j được ghi nhận ở thanh thông báo đầu trang</div>
+              </div>
+              <div class="dossier-stat-box">
+                <div class="dossier-box-label">Phương pháp đối soát</div>
+                <div class="dossier-box-title">Đồ thị Neo4j kết hợp 8 quy tắc R001–R008</div>
+                <div class="dossier-box-caption">Kết quả mang tính chất tín hiệu sàng lọc, phục vụ kiểm tra chứng từ gốc</div>
+              </div>
+            </div>
+
+            <div class="dossier-section-block">
+              <h3 class="dossier-section-heading">1. Tóm tắt phạm vi và lưu ý dữ liệu</h3>
+              <p class="dossier-section-text">
+                Bảng dưới đây tổng hợp các cảnh báo đang hiển thị trong phiên làm việc. Khi làm việc với bản lưu cục bộ, dữ liệu có thể bao gồm mẫu kiểm thử và không khẳng định vi phạm pháp lý của doanh nghiệp trước khi đối chiếu chứng từ gốc. Hãy chạy lại quy tắc khi Neo4j kết nối trực tiếp để cập nhật số liệu mới nhất.
+              </p>
+            </div>
+
+            <div class="dossier-section-block">
+              <h3 class="dossier-section-heading">2. Danh sách cảnh báo trọng yếu cần rà soát</h3>
+              <div class="items-table-wrap">
+                <table class="app-table" id="report-summary-table">
+                  <thead>
+                    <tr>
+                      <th class="col-rule">Mã quy tắc</th>
+                      <th class="col-type">Phân loại rủi ro</th>
+                      <th class="col-score col-num">Điểm rủi ro</th>
+                      <th class="col-entities">Doanh nghiệp liên đới</th>
+                      <th class="col-status">Trạng thái xử lý</th>
+                    </tr>
+                  </thead>
+                  <tbody id="report-summary-tbody">
+                    <!-- Dynamically filled by JS -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="dossier-footer-row">
+              <div class="dossier-disclaimer">
+                Hồ sơ sàng lọc nội bộ; lịch sử thao tác và trạng thái xác nhận được lưu vết đầy đủ trong nhật ký Ticket.
+              </div>
+              <div class="dossier-footer-actions">
+                <button type="button" class="btn btn-outline-primary btn-sm" id="btn-download-annotation-dataset" title="Xuất tập dữ liệu gán nhãn các hồ sơ đã xử lý phục vụ huấn luyện QLoRA">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                    <polyline points="7 10 12 15 17 10"/>
+                    <line x1="12" y1="15" x2="12" y2="3"/>
+                  </svg>
+                  <span>Xuất dữ liệu QLoRA (JSONL)</span>
+                </button>
+                <button type="button" class="btn btn-outline-primary btn-sm" id="btn-download-json-dossier" title="Tải toàn bộ hồ sơ kiểm toán dạng JSON">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
+                    <polyline points="17 21 17 13 7 13 7 21"/>
+                    <polyline points="7 3 7 8 15 8"/>
+                  </svg>
+                  <span>Tải tệp JSON hồ sơ</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+
+    <!-- ====================================================================
+         3. Right Persistent GraphAI Chat Panel (Minimalist Neutral UI)
+         ==================================================================== -->
+    <aside class="ai-side-panel gem-ai-panel" id="ai-side-panel" aria-label="GraphAI">
+      <button type="button" class="ai-edge-tg" id="btn-ai-edge-toggle" aria-expanded="true" aria-controls="copilot-card" aria-label="Thu gọn hoặc mở rộng GraphAI" title="Thu gọn hoặc mở rộng GraphAI">
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 2.5 8 6l-3.5 3.5"/></svg>
+      </button>
+
+      <div class="ai-panel-inner">
+        <button type="button" class="ai-rail-open-btn" id="btn-open-ai-rail" aria-expanded="true" aria-controls="copilot-card" aria-label="Mở GraphAI" title="Mở GraphAI">
+          <span class="gem-rail-sparkle" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="18" cy="5" r="3"/>
+              <circle cx="6" cy="12" r="3"/>
+              <circle cx="18" cy="19" r="3"/>
+              <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/>
+              <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+            </svg>
+          </span>
+          <span class="gem-rail-label">GraphAI</span>
+        </button>
+
+        <div class="copilot-card gem-card" id="copilot-card">
+          <div class="copilot-card-header gem-header">
+            <div class="gem-brand-group">
+              <span class="gem-sparkle-badge" aria-hidden="true">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="18" cy="5" r="3"/>
+                  <circle cx="6" cy="12" r="3"/>
+                  <circle cx="18" cy="19" r="3"/>
+                  <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/>
+                  <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+                </svg>
+              </span>
+              <div class="gem-title-stack">
+                <div class="gem-title-row">
+                  <span class="copilot-card-title">GraphAI</span>
+                  <span class="gem-model-pill" title="Mô hình AI GraphAI">graphai-qwen38-27b</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="gem-header-actions">
+              <button type="button" class="gem-icon-btn" id="btn-new-copilot-chat" aria-label="Cuộc trò chuyện mới" title="Cuộc trò chuyện mới">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 5v14M5 12h14"/>
+                </svg>
+              </button>
+              <button type="button" class="gem-icon-btn" id="btn-expand-ai-panel" aria-expanded="false" aria-controls="ai-side-panel" aria-label="Mở rộng khung trò chuyện" title="Mở rộng khung Web Chat">
+                <svg class="gem-icon-expand" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="15 3 21 3 21 9"/>
+                  <polyline points="9 21 3 21 3 15"/>
+                  <line x1="21" y1="3" x2="14" y2="10"/>
+                  <line x1="3" y1="21" x2="10" y2="14"/>
+                </svg>
+                <svg class="gem-icon-compress" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="4 14 10 14 10 20"/>
+                  <polyline points="20 10 14 10 14 4"/>
+                  <line x1="14" y1="10" x2="21" y2="3"/>
+                  <line x1="3" y1="21" x2="10" y2="14"/>
+                </svg>
+              </button>
+              <button type="button" class="gem-icon-btn" id="btn-close-ai-panel" aria-expanded="true" aria-controls="ai-side-panel" aria-label="Thu gọn GraphAI" title="Thu gọn thanh GraphAI">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="3" y="3" width="18" height="18" rx="2"/>
+                  <line x1="15" y1="3" x2="15" y2="21"/>
+                  <polyline points="9 9 12 12 9 15"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="ai-context-bar gem-context-bar" id="ai-context-label">Ngữ cảnh: Bước 1 — Hóa đơn &amp; Nạp tệp</div>
+
+          <div class="copilot-chat-window gem-chat-feed" id="copilot-chat-window">
+            <div class="copilot-message bot gem-welcome-msg">
+              <div class="gem-avatar-slot" aria-hidden="true">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="18" cy="5" r="3"/>
+                  <circle cx="6" cy="12" r="3"/>
+                  <circle cx="18" cy="19" r="3"/>
+                  <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/>
+                  <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+                </svg>
+              </div>
+              <div class="gem-bot-content">
+                <div class="msg-sender">
+                  <span class="gem-sender-meta">
+                    <span class="gem-sender-name">GraphAI</span>
+                    <span class="gem-source-pill">Dữ liệu Web</span>
+                  </span>
+                </div>
+                <div class="msg-body gem-markdown">
+                  <p>Xin chào! Bạn có thể hỏi về dữ liệu đang mở trên Web (Neo4j, cảnh báo, đồ thị 5 tầng, tệp CSV/ZIP, điểm GraphRiskGNN), căn cứ NĐ 123/2020 · TT 78/2021, câu lệnh Logical DSL hoặc trò chuyện tự nhiên.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="gem-chips-drawer is-open" id="copilot-chips-drawer">
+            <div class="gem-chips-drawer-inner">
+              <div class="copilot-chips-wrap">
+                <span class="chips-label">Gợi ý tra cứu nhanh</span>
+                <button type="button" class="copilot-chip" data-question="Tóm tắt trạng thái dữ liệu Neo4j, cảnh báo hiện có và cách nạp tệp CSV lên hệ thống?">Trạng thái Web &amp; nạp CSV</button>
+                <button type="button" class="copilot-chip" data-question="Giải thích thủ đoạn xuất hóa đơn lòng vòng của chuỗi doanh nghiệp này?">Chu kỳ hóa đơn lòng vòng</button>
+                <button type="button" class="copilot-chip" data-question="Căn cứ pháp lý theo NĐ 123 và TT 78 để tạm ngừng sử dụng hóa đơn là gì?">Căn cứ pháp lý ngừng HĐ</button>
+                <button type="button" class="copilot-chip" data-question="Doanh nghiệp nào trong chuỗi có dấu hiệu là doanh nghiệp vỏ bọc bỏ địa chỉ kinh doanh?">Nhận diện DN vỏ bọc</button>
+                <button type="button" class="copilot-chip" data-question="Doanh nghiệp nào vừa dùng tài khoản ngân hàng vừa xuất hóa đơn trong hồ sơ này?">DN dùng TK NH &amp; xuất HĐ</button>
+                <button type="button" class="copilot-chip" data-question="?C . EXISTS B : USES_BANK(C, B)">Truy vấn DSL: USES_BANK</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="copilot-input-bar gem-composer-dock">
+            <div class="gem-composer-shell">
+              <textarea id="copilot-input-field" class="copilot-input gem-composer-input" rows="1" placeholder="Nhắn tin cho GraphAI hoặc nhập lệnh DSL..." aria-label="Câu hỏi chất vấn"></textarea>
+              <div class="gem-composer-toolbar">
+                <div class="gem-composer-tools-left">
+                  <button type="button" class="gem-composer-pill-btn is-active" id="btn-toggle-copilot-chips" aria-expanded="true" aria-controls="copilot-chips-drawer" title="Ẩn hoặc hiện gợi ý tra cứu nhanh">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <line x1="8" y1="6" x2="21" y2="6"/>
+                      <line x1="8" y1="12" x2="21" y2="12"/>
+                      <line x1="8" y1="18" x2="21" y2="18"/>
+                      <circle cx="3.5" cy="6" r="1"/>
+                      <circle cx="3.5" cy="12" r="1"/>
+                      <circle cx="3.5" cy="18" r="1"/>
+                    </svg>
+                    <span>Gợi ý</span>
+                  </button>
+                  <span class="gem-composer-hint">Enter gửi · Shift+Enter xuống dòng</span>
+                </div>
+                <button type="button" class="gem-send-btn" id="btn-submit-copilot" aria-label="Gửi câu hỏi" title="Gửi câu hỏi">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="12" y1="19" x2="12" y2="5"/>
+                    <polyline points="5 12 12 5 19 12"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+  </div>
+
+  <!-- ====================================================================
+       4. Modals & Notifications
+       ==================================================================== -->
+  <div class="modal-backdrop" id="ticket-action-modal" role="dialog" aria-modal="true" aria-labelledby="modal-ticket-title">
+    <div class="modal-dialog">
+      <div class="modal-title" id="modal-ticket-title">Thẩm định và xử lý Ticket</div>
+      <div class="modal-ticket-sub" id="modal-ticket-sub">Chọn ticket để xem dữ liệu</div>
+
+      <div class="modal-ticket-summary-box" id="modal-ticket-summary">Nội dung cảnh báo...</div>
+
+      <div class="modal-field-block">
+        <label for="modal-ticket-note" class="modal-label">Ghi chú phê duyệt / ý kiến kiểm soát:</label>
+        <textarea id="modal-ticket-note" class="modal-textarea" placeholder="Nhập nội dung xác nhận duyệt hoặc căn cứ chuyển điều tra..."></textarea>
+      </div>
+
+      <div class="modal-btn-row">
+        <button type="button" class="btn btn-sm btn-outline-primary" id="btn-modal-cancel">Hủy bỏ</button>
+        <div class="modal-confirm-actions">
+          <button type="button" class="btn btn-sm btn-emerald" id="btn-modal-approve">Xác nhận duyệt</button>
+          <button type="button" class="btn btn-sm btn-rose" id="btn-modal-reject">Từ chối &amp; chuyển điều tra</button>
+        </div>
+      </div>
+
+      <div class="modal-timeline-section">
+        <div class="modal-timeline-title">Lịch sử xử lý (Audit Trail)</div>
+        <div id="modal-ticket-events-list" class="modal-events-list">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container" aria-live="polite"></div>
+
+  <script src="/static/js/app.js?v=20261128-graphai-v4"></script>
+</body>
+</html>
