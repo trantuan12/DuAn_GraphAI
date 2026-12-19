@@ -1,8 +1,8 @@
 # GraphAI
 
-Hệ thống hỗ trợ phát hiện rủi ro và gian lận trong chu trình hóa đơn - thanh toán bằng parser tài liệu & bảng dữ liệu thực tế, Neo4j Knowledge Graph, luật tất định, kiến trúc Neuro-Symbolic (`GraphRiskGNN` + `Hybrid Risk Ensemble` + **`Qwen3.8-27B v4`** 5 chế độ) và Web Dashboard Human-in-the-Loop.
+GraphAI hỗ trợ kiểm tra hóa đơn và dòng tiền. Hệ thống liên kết hóa đơn, doanh nghiệp, tài khoản và thanh toán trong Neo4j để phát hiện giao dịch bất thường. Người thẩm định có thể mở từng cảnh báo trên Dashboard, kiểm tra quan hệ trên đồ thị và đối chiếu chứng cứ trước khi phê duyệt hồ sơ.
 
-> Trạng thái hiện tại: luồng Neo4j, Rule Engine (`R001–R008`, `R105`), nạp bộ dữ liệu thực tế qua Web, kiểm toán đồ thị nơ-ron `GraphRiskGNN` (GNN đa quan hệ + ràng buộc Reichenbach, đã loại bỏ Module H/FiLM/ACT), tổ hợp chấm điểm `Hybrid Risk Ensemble` (`LightGBM + XGBoost + GNN`), mô hình ngôn ngữ thống nhất 5 chế độ **`Qwen3.8-27B v4`** (triển khai trực tuyến qua **Modal `L40S 48GB` Scale-to-Zero** hoặc Ollama cục bộ dự phòng `graphai-qwen3` / `graphai-qwen2.5` / `qwen2.5:3b`) và Dashboard FastAPI đã chạy thông suốt end-to-end. Quyết định định lượng của `ChiefRiskAgent` luôn là kết quả sàng lọc chính thức; tín hiệu nơ-ron, ensemble và văn bản giải trình LLM được gắn nhãn nguồn tách biệt.
+**Phạm vi phát hành.** Bạn có thể cài đặt ứng dụng, chạy bộ luật và tự huấn luyện bằng mã trong kho. Bản Qwen3.8-27B v4 của tác giả chạy trên hạ tầng riêng. [Liên hệ tác giả](https://github.com/trantuan12) nếu cần mô hình. Dự án không cung cấp API công cộng cho bản này.
 
 ## Kiến trúc
 
@@ -194,7 +194,7 @@ Luồng kết nối đúng:
 ```text
 Trình duyệt :8000/:8080 -> FastAPI -> Neo4j Bolt :7687
 Neo4j Browser :7474 -> Neo4j container
-FastAPI -> Rule Engine / GraphRiskGNN & Ensemble / Ollama loopback (:11434) hoặc Modal HTTPS (khi bật opt-in)
+FastAPI -> Rule Engine / GraphRiskGNN & Ensemble / Ollama cục bộ (tùy chọn)
 ```
 
 ### 6. Nạp bộ dữ liệu thực tế trực tiếp trên Web UI
@@ -260,24 +260,41 @@ GraphAI kết hợp ba lớp mô hình bên cạnh quyết định tất định
    - Mạng đồ thị nơ-ron đa quan hệ (`RelationalNBFNet` + `RelationalRiskEncoder`) kết hợp ràng buộc Reichenbach và trích xuất đường dẫn giải trình **`Gradient × Input`** (đã loại bỏ `Module H` / `FiLM` / `ACT`).
    - Tự động nạp trọng số `Tang_3_Multi_Agent/train_model/result/finhrm_gnn/finhrm_gnn_best.pt` và bộ trọng số `LightGBM + XGBoost` tại `Tang_3_Multi_Agent/train_model/result/risk_ensemble/`; nếu chưa có checkpoint, hệ thống trả `model_status="unavailable"` trung thực mà không giả lập điểm số.
 
-2. **`Qwen3.8-27B v4` (`graphai-qwen38-27b`) thống nhất 5 chế độ (Local Ollama hoặc Modal `L40S 48GB`)**:
-   - Đã tinh chỉnh **SFT (BF16) + Grounded DPO** trên `Qwen/Qwen3.8-27B` với 5 chế độ chuẩn hóa chặt schema:
-     - `[MODE: SCHEMA_MAP]`: ánh xạ cột dữ liệu thô sang ontology GraphAI chống ảo giác tên cột.
-     - `[MODE: NL2DSL]`: dịch câu hỏi tiếng Việt sang Logical DSL có kiểm tra kiểu và sửa lỗi cú pháp tự động.
-     - `[MODE: AUDIT_JSON]`: giải trình kiểm toán bám sát `evidence_context` (ưu tiên trích dẫn `Company`/`Invoice`/`BankAccount`/`Person`/`Address` và cạnh trực tiếp).
-     - `[MODE: WEB_CHAT]`: trợ lý tiếng Việt bám sát `LIVE_WEB_STATE` & `Legal RAG` (`Tang_3_Multi_Agent/data/vn_tax_legal_core.jsonl`).
-     - `[MODE: KG_EXTRACT]`: trích xuất thực thể/quan hệ từ văn bản thô kèm `evidence_span` và cổng duyệt **Human-in-the-Loop (HITL)** trước khi `MERGE` vào Neo4j (`pending` chỉ là gợi ý, không tự ghi DB).
-   - **Tùy chọn chạy đám mây riêng (Modal Scale-to-Zero, `Tang_3_Multi_Agent/train_model/modal_ollama_server.py`)**: mặc định hệ thống chỉ cho phép Ollama loopback (`127.0.0.1` / `localhost` / `::1`). Để nối tới endpoint HTTPS riêng trên Modal `L40S 48GB`, đặt trong `.env` cục bộ (không commit):
+### Qwen3.8-27B v4 trong GraphAI
 
-```dotenv
-GRAPHAI_ALLOW_REMOTE_OLLAMA=1
-GRAPHAI_OLLAMA_MODEL=graphai-qwen38-27b
-GRAPHAI_OLLAMA_URL=https://<workspace>--graphai-ollama-api-ollamaapiservice-web-app.us-east.modal.run/api/generate
-GRAPHAI_OLLAMA_API_KEY=<32-byte-bearer-secret>
-GRAPHAI_OLLAMA_TIMEOUT=180
+Tác giả tinh chỉnh và vận hành bản `graphai-qwen38-27b` trên hạ tầng riêng. **Để đề nghị nhận bản mô hình đã tinh chỉnh, hãy liên hệ [Trần Anh Tuấn (@trantuan12)](https://github.com/trantuan12)** và nêu mục đích sử dụng, phần cứng dự kiến cùng định dạng cần dùng. Tác giả không cung cấp đường dẫn API, khóa truy cập hay dịch vụ suy luận công cộng. Kho mã nguồn không bao gồm trọng số, adapter hoặc bộ dữ liệu huấn luyện hoàn chỉnh.
+
+GraphAI dùng một mô hình ngôn ngữ cho năm tác vụ. Mỗi yêu cầu mang nhãn chế độ để mô hình trả kết quả đúng cấu trúc mà ứng dụng cần.
+
+| Chế độ | Đầu vào và kết quả | Kiểm soát trong ứng dụng |
+|---|---|---|
+| `SCHEMA_MAP` | Từ tên cột và mẫu dữ liệu, đề xuất ánh xạ sang trường hóa đơn. | Đối chiếu với cột thực và cho người dùng xem trước khi nhập. |
+| `NL2DSL` | Chuyển câu hỏi tiếng Việt thành lệnh truy vấn đồ thị. | Kiểm tra cú pháp và kiểu dữ liệu trước khi chạy truy vấn đọc. |
+| `AUDIT_JSON` | Từ cảnh báo và chứng cứ, soạn giải trình có cấu trúc, kèm ID tham chiếu. | Kiểm tra ID với tập chứng cứ của hồ sơ. Người thẩm định quyết định cách xử lý. |
+| `WEB_CHAT` | Trả lời câu hỏi về dữ liệu đang mở và căn cứ tra cứu trong Copilot. | Phân biệt dữ liệu hệ thống, nội dung mô hình và câu trả lời dự phòng. |
+| `KG_EXTRACT` | Trích thực thể, quan hệ và đoạn văn làm bằng chứng. | Hậu kiểm hai đầu mút và chứng cứ. Quan hệ `pending` cần được duyệt trước khi ghi vào Neo4j. |
+
+Ví dụ, khi một hóa đơn nằm trong chu trình giao dịch, Rule Engine cung cấp đường đi và mã cảnh báo. GNN có thể thay đổi thứ tự ưu tiên điều tra. Qwen dùng chứng cứ đã thu thập để diễn giải vì sao hồ sơ cần kiểm tra và chỉ ra thông tin còn thiếu. Một câu trả lời của Copilot không đủ để kết luận gian lận.
+
+### Chạy mô hình trên máy của bạn
+
+Bạn có thể chạy Dashboard và quét bằng luật khi chưa có Qwen. Nếu đã có tệp GGUF cùng `Modelfile` tương ứng, cài [Ollama](https://ollama.com/download), mở PowerShell tại thư mục chứa hai tệp và chạy các lệnh sau.
+
+```powershell
+ollama create graphai-qwen38-27b -f Modelfile
+ollama list
+ollama run graphai-qwen38-27b "Hãy trả lời ngắn gọn bằng tiếng Việt."
 ```
 
-   - Nếu không cấu hình endpoint từ xa, chuỗi tự động dự phòng tại local là `GRAPHAI_OLLAMA_MODEL` -> `graphai-qwen3` -> `graphai-qwen2.5` -> `qwen2.5:3b`.
+Quay lại thư mục gốc GraphAI, cấu hình Neo4j như ở bước 2 và chạy trong cùng phiên PowerShell.
+
+```powershell
+$env:GRAPHAI_OLLAMA_URL = "http://127.0.0.1:11434/api/generate"
+$env:GRAPHAI_OLLAMA_MODEL = "graphai-qwen38-27b"
+.\.venv\Scripts\python.exe run_dashboard.py
+```
+
+Địa chỉ trên trỏ về máy của bạn. Lệnh `ollama create` đăng ký tệp đã có trên máy. Để xác nhận đúng phiên bản, hãy kiểm tra nguồn tệp GGUF và thông tin lần xuất mô hình.
 
 ## Huấn luyện `GraphRiskGNN`, `Risk Ensemble` và `Qwen3.8-27B v4`
 
@@ -291,13 +308,13 @@ Mã nguồn huấn luyện và đánh giá đặt tại `Tang_3_Multi_Agent/trai
 
 # 2. Huấn luyện tổ hợp LightGBM + XGBoost + GraphRiskGNN
 .\.venv\Scripts\python.exe -B Tang_3_Multi_Agent/train_model/train_risk_ensemble.py
-
-# 3. Chuẩn bị nguồn thực tế [MODE: KG_EXTRACT] & đóng gói bộ dữ liệu 5 chế độ v4 (SFT + DPO)
-.\.venv\Scripts\python.exe -B Tang_3_Multi_Agent/train_model/fetch_v4_kg_extract_sources.py
-.\.venv\Scripts\python.exe -B Tang_3_Multi_Agent/train_model/build_v4_qwen38_dataset.py
 ```
 
-Notebook tinh chỉnh BF16 rsLoRA + DPO và xuất `Q5_K_M GGUF` (`num_ctx 8192`) trên Google Colab Pro A100 80GB nằm tại `Tang_3_Multi_Agent/train_model/GraphAI_Qwen3_8_27B_ColabPro_A100_FineTune.ipynb`; script triển khai Ollama API bảo mật Bearer trên Modal nằm tại `Tang_3_Multi_Agent/train_model/modal_ollama_server.py`. Xem chi tiết thêm trong `Tang_3_Multi_Agent/train_model/README.md`.
+### Tự tinh chỉnh Qwen3.8-27B v4
+
+Quy trình gồm chuẩn bị dữ liệu, tinh chỉnh có giám sát (SFT), thu thập lỗi của chính mô hình, tối ưu theo cặp câu trả lời (DPO), đánh giá trên tập giữ riêng và xuất GGUF. Bạn cần tự chuẩn bị mô hình nền, dữ liệu có quyền sử dụng và GPU phù hợp.
+
+Xem [hướng dẫn cài đặt và huấn luyện](Tang_3_Multi_Agent/train_model/README.md) và [notebook Qwen3.8-27B v4](Tang_3_Multi_Agent/train_model/GraphAI_Qwen3_8_27B_ColabPro_A100_FineTune.ipynb).
 
 ## Kiểm thử
 
@@ -332,7 +349,7 @@ Lệnh này giữ volume dữ liệu. Không thêm `-v` nếu không muốn xóa
 | Neo4j `unhealthy` | Mở Docker Desktop, kiểm tra cổng `7474/7687`, xem log bằng `docker logs graphai-neo4j`. |
 | `AuthenticationRateLimit` hoặc sai mật khẩu | Đảm bảo `.env`, biến `$env:NEO4J_PASSWORD` và mật khẩu volume hiện tại khớp nhau. |
 | Dashboard báo Neo4j disconnected | Đặt lại bốn biến `NEO4J_*` trong `.env` / terminal rồi khởi động lại `run_dashboard.py`. |
-| Lần gọi AI đầu tiên trên Modal chờ lâu | Modal `L40S` cấu hình Scale-to-Zero sau 180s không hoạt động (`\$0/hr`), nên lượt cold-start đầu cần ~1–2 phút nạp mô hình `19.6 GB`; các lượt tiếp theo ~5–18 giây. |
+| Copilot không dùng bản v4 | Chạy `ollama list`, đối chiếu tên mô hình với `GRAPHAI_OLLAMA_MODEL` và khởi động lại Dashboard từ cùng cửa sổ PowerShell. Kiểm tra nguồn trả lời để nhận biết khi hệ thống dùng phương án dự phòng. |
 | Cổng `8000` / `8080` bận | Chạy `.\.venv\Scripts\python.exe run_dashboard.py 8001`. |
 | `ModuleNotFoundError` | Chạy từ `D:\DuAn\GraphAI`, dùng `.\.venv\Scripts\python.exe`, cài lại `requirements.txt`. |
 | CUDA out of memory khi QLoRA | Giảm sequence length/batch, dùng smoke train `--max-steps` hoặc chạy Colab A100 notebook v4. |
@@ -342,7 +359,7 @@ Lệnh này giữ volume dữ liệu. Không thêm `-v` nếu không muốn xóa
 - Chỉ số đánh giá Rule Engine (`F1`) đo trên dữ liệu synthetic + ma trận đối kháng và một phần tập dữ liệu công khai; cần tiếp tục đối chiếu trên dữ liệu kiểm toán thuế doanh nghiệp thực tế để hiệu chỉnh tỷ lệ báo động giả ngoài thực địa.
 - Bộ parser PDF tập trung vào hóa đơn điện tử xuất văn bản phổ biến (EVN, INET, M-Invoice), chưa tích hợp OCR cho hóa đơn PDF dạng ảnh scan.
 - Mặc định `GRAPHAI_AUTH_ENABLED=false` cho demo cục bộ; khi triển khai thực tế cần bật RBAC Bearer token theo hướng dẫn ở trên.
-- Mô hình `Qwen3.8-27B v4` (`Q5_K_M`, ~19.6 GB) cần GPU Cloud (`Modal L40S 48GB`) hoặc máy cục bộ VRAM lớn; lượt cold-start đầu sau khi scale-to-zero tốn ~1–2 phút.
+- Dung lượng tệp GGUF chỉ phản ánh dung lượng lưu trữ. Khi suy luận, cần thêm bộ nhớ cho ngữ cảnh và các phép tính. Hãy kiểm tra bộ nhớ khả dụng trước khi nạp mô hình 27B.
 
 ## Báo cáo và dữ liệu local
 

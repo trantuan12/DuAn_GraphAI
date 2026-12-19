@@ -1,14 +1,67 @@
-# Train model
+# Tinh chỉnh mô hình ngôn ngữ cho GraphAI
 
-- Code and QLoRA configs live directly in this directory.
-- `data/`: source JSONL, train/validation/test splits and manifest.
-- `result/`: LoRA adapters, checkpoints, evaluations and training reports.
+## Bản Qwen3.8-27B v4
 
-Use the repository's shared `.venv` for the web application, training and evaluation. From the repository root, install the Windows/NVIDIA CUDA 13.0 training dependencies:
+Tác giả tinh chỉnh và chạy bản `graphai-qwen38-27b` trên hạ tầng riêng. Nếu muốn nhận mô hình đã tinh chỉnh, hãy [liên hệ Trần Anh Tuấn](https://github.com/trantuan12). Tác giả không cung cấp đường dẫn API hay khóa gọi mô hình. Khi liên hệ, chỉ cần nêu mục đích sử dụng và cấu hình máy. Không gửi hóa đơn, thông tin khách hàng hay khóa truy cập.
+
+Hướng dẫn này dành cho người muốn tạo bản mô hình riêng. Nếu bạn đã có GGUF và `Modelfile`, xem [cách chạy cục bộ](../../README.md#chạy-mô-hình-trên-máy-của-bạn).
+
+### 1. Cài môi trường chuẩn bị dữ liệu
+
+Từ thư mục gốc của kho, dùng Python 3.11 và PowerShell. Bỏ qua lệnh tạo môi trường nếu đã có `.venv`. Tệp phụ thuộc dưới đây dành cho môi trường Windows có NVIDIA CUDA 13.0. Notebook huấn luyện cài các thư viện GPU riêng ở bước 2.
 
 ```powershell
+python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r Tang_3_Multi_Agent/train_model/requirements.txt
 ```
+
+### 2. Chuẩn bị dữ liệu cho năm tác vụ
+
+Kho không kèm dữ liệu gốc, tập huấn luyện đã đóng gói hoặc trọng số nền. Chuẩn bị các bộ dữ liệu có quyền sử dụng theo cấu trúc mà `build_real_qwen3_dataset.py` đọc. Đường dẫn mặc định cho kho dữ liệu thô là `DU LIEU KIEM TRA/25-11/real_datasets` và cho ngữ liệu đã thu thập là `DU LIEU KIEM TRA/26-11/collected_real_corpora`. Có thể thay đổi bằng `--local-data-dir` và `--collected-corpora-dir` theo từng lệnh. Chỉ tải dữ liệu đã được phép lên môi trường huấn luyện.
+
+Tạo gói v3 làm đầu vào cho v4, thu thập thêm các nguồn trích xuất đồ thị rồi đóng gói v4. Các bước thu thập có thể truy cập Internet. Nếu đã có gói v4 hợp lệ, chuyển sang bước 3.
+
+```powershell
+$py = ".\.venv\Scripts\python.exe"
+$train = "Tang_3_Multi_Agent/train_model"
+& $py "$train/build_real_qwen3_dataset.py" --output-dir "DU LIEU KIEM TRA/6-12/qwen3_real_bundle_v3"
+& $py "$train/fetch_v4_kg_extract_sources.py" --output-dir "DU LIEU KIEM TRA/7-12/kg_extract_raw"
+& $py "$train/build_v4_qwen38_dataset.py" --seed 42 --output-dir "DU LIEU KIEM TRA/7-12/qwen38_v4_bundle"
+```
+
+Kiểm tra `manifest_v4.json` và `graphai_qwen38_v4_bundle.zip` trong thư mục đầu ra. Đối chiếu số mẫu theo từng chế độ. Kiểm tra dữ liệu cá nhân, trường làm lộ nhãn và nhóm dữ liệu trùng giữa các tập. Khi đổi nguồn, dùng thư mục đầu ra mới để tránh dùng lại kết quả trung gian của lần trước.
+
+### 3. Chạy notebook trên GPU của bạn
+
+Mở [notebook huấn luyện v4](GraphAI_Qwen3_8_27B_ColabPro_A100_FineTune.ipynb). Notebook được viết cho Colab và sử dụng Drive để lưu tiến độ. Chọn phiên GPU phù hợp, kiểm tra quyền sử dụng mô hình nền và cấu hình `GRAPHAI_BASE_MODEL` nếu cần chỉ định đường dẫn hoặc mã mô hình tương thích. Chạy hai ô đầu để nhận diện GPU và cài thư viện, sau đó chọn gói v4 ở ô nạp dữ liệu.
+
+| GPU theo cấu hình notebook | Cách nạp mô hình nền | Hạng rsLoRA mặc định |
+|---|---|---:|
+| A100 80 GB | BF16 | 32 |
+| A100 40 GB | 4 bit | 32 |
+| L4 24 GB | 4 bit, cấu hình dự phòng | 16 |
+
+Đây là cấu hình khởi điểm. Chạy thử để đo bộ nhớ thực tế trước khi huấn luyện dài. Độ dài chuỗi mặc định là 4.096 token, có thể điều chỉnh bằng `GRAPHAI_MAX_SEQ_LENGTH`.
+
+| Mốc | Công việc | Kết quả cần kiểm tra |
+|---|---|---|
+| 0 | Nạp dữ liệu và kiểm tra manifest. | Đúng gói v4, có đủ các tập SFT, DPO, tập sinh phản hồi và tập đánh giá. |
+| 1 | Chạy thử trên một phần dữ liệu. | Bộ nhớ GPU tối đa và số token mỗi giây. |
+| 2 | Tinh chỉnh có giám sát với rsLoRA, tốc độ học `5e-5`. | Adapter SFT học cách trả lời theo năm chế độ của GraphAI. |
+| 3 | Dùng bản SFT sinh phản hồi trên `on_policy_pool.jsonl`. | Các lỗi thực tế của bản vừa huấn luyện để tạo cặp phản hồi. |
+| 4 | Tối ưu ưu tiên trực tiếp (DPO), tốc độ học `5e-6`. | Học ưu tiên câu trả lời đúng chứng cứ so với câu trả lời bị loại. |
+| 5 | So sánh SFT và DPO trên cùng `holdout_eval.jsonl`. | Kết quả riêng từng tác vụ. Giữ tập này ngoài quá trình huấn luyện. |
+| 6 | Xuất GGUF, mặc định `Q5_K_M`, cùng `Modelfile`. | Kiểm tra tên tệp trong dòng `FROM` và thử tải bằng Ollama cục bộ. |
+
+### 4. Đánh giá trước khi tích hợp
+
+Đối với `KG_EXTRACT`, so khớp loại quan hệ, hai đầu mút và bằng chứng. Kiểm tra riêng các cạnh đang chờ duyệt. Với `SCHEMA_MAP` và `NL2DSL`, xác minh cột có thật và lệnh truy vấn hợp lệ. Với `AUDIT_JSON` và `WEB_CHAT`, kiểm tra từng trích dẫn và cách mô hình trả lời khi thiếu dữ liệu. Ghi riêng kết quả của mô hình và phản hồi dự phòng của ứng dụng.
+
+Giữ riêng checkpoint, trọng số và dữ liệu huấn luyện. Nếu chỉ xuất tệp cục bộ, bỏ cấu hình tải bản xuất lên kho mô hình bên ngoài trong ô cuối.
+
+## Các thử nghiệm trước v4
+
+Các lệnh QLoRA và Qwen3-4B bên dưới phục vụ những cấu hình cũ. Chúng không thay thế các bước SFT và DPO của notebook 27B.
 
 Prepare the dataset:
 
@@ -59,50 +112,4 @@ Train:
 .\.venv\Scripts\python.exe Tang_3_Multi_Agent/train_model/eval_legal_rag_dpo.py `
   --mode copilot-inprocess `
   --output-json "DU LIEU KIEM TRA/6-12/eval_legal_rag_live.json"
-```
-
-## Qwen3.5-9B Full Train & Self-Hosted Kaggle API (`2x T4 30GB VRAM`)
-
-1. Upload the v3 bundle (`DU LIEU KIEM TRA/6-12/qwen3_real_bundle_v3/graphai_qwen3_real_bundle.zip`) as a Kaggle Dataset and run `Tang_3_Multi_Agent/train_model/GraphAI_Qwen3_5_9B_Kaggle_FineTune.ipynb` with `Accelerator = GPU T4 x2` + `Internet On` (`Save Version -> Save & Run All (Commit)`). This produces `ollama_export/graphai-qwen35-9b-q8_0.gguf` and `Modelfile`.
-2. Attach that Output in a fresh interactive Kaggle session (`GPU T4 x2` + `Internet On`) running `Tang_3_Multi_Agent/train_model/GraphAI_Kaggle_Ollama_API_Server.ipynb`, which exposes a Bearer-authenticated Cloudflare HTTPS tunnel.
-3. Point the local GraphAI dashboard to the Kaggle HTTPS endpoint without exposing your secret key:
-
-```powershell
-$env:GRAPHAI_ALLOW_REMOTE_OLLAMA = "1"
-$env:GRAPHAI_OLLAMA_URL = "https://<subdomain>.trycloudflare.com/api/generate"
-$env:GRAPHAI_OLLAMA_API_KEY = "<token-from-kaggle-cell-5>"
-$env:GRAPHAI_OLLAMA_MODEL = "graphai-qwen35-9b"
-$env:GRAPHAI_OLLAMA_TIMEOUT = "120"
-.\.venv\Scripts\python.exe run_dashboard.py 8000
-```
-
-## Qwen3.8-27B (`Q5_K_M`, GraphAI v4 — 5 Modes) on Colab Pro A100 + Modal Scale-to-Zero API
-
-1. Harvest & build the 100% real 5-mode **GraphAI v4** bundle (resumable checkpoints under `DU LIEU KIEM TRA/7-12/`):
-
-```powershell
-.\.venv\Scripts\python.exe -B Tang_3_Multi_Agent/train_model/fetch_v4_kg_extract_sources.py
-.\.venv\Scripts\python.exe -B Tang_3_Multi_Agent/train_model/build_v4_qwen38_dataset.py
-```
-
-2. On Google Colab Pro (`Runtime -> Change runtime type -> A100 GPU`, 200 CU budget), upload `DU LIEU KIEM TRA/7-12/qwen38_v4_bundle/graphai_qwen38_v4_bundle.zip` to Google Drive and run `Tang_3_Multi_Agent/train_model/GraphAI_Qwen3_8_27B_ColabPro_A100_FineTune.ipynb`. The notebook includes **7 crash-safe Drive checkpoints** (`pipeline_state.json`, Pilot Gate, Main SFT `save_steps=100`, On-Policy Error Mining flushing every 25 prompts, Grounded DPO `save_steps=50` with frozen SFT reference, 1,250-case Holdout Eval, and `/content` SSD `Q5_K_M` GGUF + `Modelfile num_ctx 8192` upload to Hugging Face Private Repo via Colab Secrets `HF_TOKEN` + `GRAPHAI_HF_REPO_ID`).
-3. Deploy serverless Scale-to-Zero API on Modal (`L4 24GB`, `num_ctx 8192`, auto-sleeps to `$0` when idle, or hard-stop with `modal app stop graphai-ollama-api`):
-
-```powershell
-pip install modal
-modal setup
-modal secret create graphai-ollama-secret GRAPHAI_OLLAMA_API_KEY="<strong-token>" HF_TOKEN="<hf-read-token>"
-modal run Tang_3_Multi_Agent/train_model/modal_ollama_server.py::import_gguf_from_hf --hf-repo-id "<user>/graphai-qwen38-27b-gguf" --model-name "graphai-qwen38-27b"
-modal deploy Tang_3_Multi_Agent/train_model/modal_ollama_server.py
-```
-
-4. Point GraphAI Windows client to your persistent Modal HTTPS URL:
-
-```powershell
-$env:GRAPHAI_ALLOW_REMOTE_OLLAMA = "1"
-$env:GRAPHAI_OLLAMA_URL = "https://<modal-workspace>--graphai-ollama-api-ollamaapiservice-web-app.modal.run/api/generate"
-$env:GRAPHAI_OLLAMA_API_KEY = "<strong-token>"
-$env:GRAPHAI_OLLAMA_MODEL = "graphai-qwen38-27b"
-$env:GRAPHAI_OLLAMA_TIMEOUT = "120"
-.\.venv\Scripts\python.exe run_dashboard.py 8000
 ```
